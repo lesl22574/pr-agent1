@@ -63,7 +63,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   check('ни одно слово не решено заранее', words0().every(w => !w.solved), words0().length + ' слов');
   check('в списке слов нет решённых', doc.querySelectorAll('.clue-item.solved').length === 0);
   check('клавиатура построена', doc.querySelectorAll('#keyboard .key').length > 30);
-  check('лимит времени на месте', $('timeText').textContent.match(/^\d+:\d\d$/), $('timeText').textContent);
+  check('таймер отключён: полоса времени скрыта, отсчёт не идёт', $('timebar').classList.contains('no-timer') && win.CrosswordGame.state.timerId === null, $('timebar').className);
   check('первое слово выбрано', $('clueText').textContent.length > 3, $('clueText').textContent.slice(0, 30) + '…');
 
   console.log('\n3. Подсказка');
@@ -114,7 +114,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   $('btn-next').click();
   await sleep(400);
   check('играем уровень 2', $('hudLevel').textContent.includes('2'), $('hudLevel').textContent);
-  check('таймер уровня 2 запущен', +$('timeText').textContent.split(':')[0] >= 0);
+  check('таймер уровня 2 отключён', win.CrosswordGame.state.timerId === null && $('timebar').classList.contains('no-timer'));
   check('поле перерисовано', doc.querySelectorAll('.cell').length > 0);
 
   console.log('\n7. Пауза');

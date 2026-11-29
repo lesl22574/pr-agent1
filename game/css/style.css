@@ -248,6 +248,10 @@ html, body {
 }
 .time-mid { color: #eaf2ff; opacity: .95; font-weight: 600; }
 .score-text { color: #fff; }
+/* Таймер отключён (timerEnabled: false) — время не показываем */
+.timebar.no-timer .timebar-fill,
+.timebar.no-timer .time-text { display: none; }
+.timebar.no-timer .timebar-row { justify-content: space-between; padding: 0 14px; }
 
 /* ---------------- ПОЛЕ ---------------- */
 .board-wrap {

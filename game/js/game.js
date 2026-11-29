@@ -8,6 +8,8 @@
 
   const CFG = window.GAME_CONFIG || {};
   const $ = function (id) { return document.getElementById(id); };
+  /* Таймер можно отключить в js/config.js (timerEnabled: false) */
+  function timerOn() { return CFG.timerEnabled !== false; }
 
   /* ---------------- Язык ---------------- */
   function resolveLang() {
@@ -610,8 +612,8 @@
     Sfx.play('correct');
     Sfx.vibrate(25);
     sparksAt(word);
-    // бонус времени и очки
-    G.timeLeft = Math.min(G.timeTotal, G.timeLeft + (CFG.timeBonusPerWord || 2));
+    // бонус времени и очки (бонус времени — только при включённом таймере)
+    if (timerOn()) G.timeLeft = Math.min(G.timeTotal, G.timeLeft + (CFG.timeBonusPerWord || 2));
     G.score += word.w.length * 10;
     G.wordsSolved++;
     updateHud();
@@ -698,6 +700,13 @@
   }
 
   function updateTimeBar() {
+    const bar = $('timebar');
+    if (!timerOn()) {
+      // таймер отключён — прячем полосу и цифры времени, остаются счётчик слов и очки
+      if (bar) bar.classList.add('no-timer');
+      return;
+    }
+    if (bar) bar.classList.remove('no-timer');
     const pct = G.timeTotal ? Math.max(0, G.timeLeft / G.timeTotal * 100) : 0;
     const fill = $('timeFill');
     fill.style.width = pct + '%';
@@ -708,6 +717,7 @@
 
   function startTimer() {
     stopTimer();
+    if (!timerOn()) return;   // таймер отключён в настройках
     G.timerId = setInterval(function () {
       if (!G.running || G.completed || G.adOpen) return;
       G.timeLeft -= 1;
@@ -737,10 +747,13 @@
     G.wordsSolved = G.model.words.filter(function (w) { return w.revealed; }).length;
     G.model.words.forEach(function (w) { if (w.revealed) w.solved = true; });
 
+    // сначала строим клавиатуру: её высота влияет на доступное место,
+    // и только потом renderBoard() измеряет .board-wrap — иначе на первом
+    // уровне поле получается больше видимой области и его приходится прокручивать
+    buildKeyboard();
+    buildCluesList();
     showScreen('game');
     renderBoard();
-    buildCluesList();
-    buildKeyboard();
     // первое слово: самое короткое из нерешённых
     let first = -1, bestLen = 999;
     G.model.words.forEach(function (w) {
@@ -750,6 +763,10 @@
     selectWord(first);
     updateHud();
     G.running = true;
+    // страховка: пересчитать размер поля после полной отрисовки экрана
+    if (window.requestAnimationFrame) {
+      window.requestAnimationFrame(function () { if (G.screen === 'game' && G.model) layoutBoard(); });
+    }
     startTimer();
     window.YaSDK && window.YaSDK.gameplayStart();
   }
@@ -765,7 +782,7 @@
     const stars = G.hintsUsed === 0 ? 3 : (G.hintsUsed <= 2 ? 2 : 1);
     const prev = save.stars[G.level] | 0;
     if (stars > prev) save.stars[G.level] = stars;
-    const timeBonus = Math.round(G.timeLeft);
+    const timeBonus = timerOn() ? Math.round(G.timeLeft) : 0;
     G.score += timeBonus * 2;
     save.score += G.score;
     if (G.level + 1 <= TOTAL_LEVELS && save.level < G.level + 1) save.level = G.level + 1;
@@ -785,12 +802,14 @@
     stats.innerHTML = '';
     const rows = [
       [u.level, G.level + ' / ' + TOTAL_LEVELS],
-      [u.words, G.wordsSolved + ' / ' + G.model.words.length],
-      [u.timeSpent, fmtTime(G.timeTotal - G.timeLeft)],
-      [u.bonusTime, '+' + timeBonus + ' с'],
-      [u.hintsUsed, G.hintsUsed + ' / ' + (CFG.hintsPerLevel == null ? 3 : CFG.hintsPerLevel)],
-      [u.score, '+' + G.score]
+      [u.words, G.wordsSolved + ' / ' + G.model.words.length]
     ];
+    if (timerOn()) {
+      rows.push([u.timeSpent, fmtTime(G.timeTotal - G.timeLeft)]);
+      rows.push([u.bonusTime, '+' + timeBonus + ' с']);
+    }
+    rows.push([u.hintsUsed, G.hintsUsed + ' / ' + (CFG.hintsPerLevel == null ? 3 : CFG.hintsPerLevel)]);
+    rows.push([u.score, '+' + G.score]);
     rows.forEach(function (r) {
       const d = document.createElement('div');
       d.className = 'row';
@@ -822,6 +841,7 @@
 
   function failLevel() {
     if (G.completed) return;
+    if (!timerOn()) return;   // таймер отключён — время не может выйти
     G.completed = true;
     G.running = false;
     stopTimer();
@@ -1091,9 +1111,10 @@
     window.YaSDK && window.YaSDK.gameplayStop();
     const stats = $('pauseStats');
     stats.innerHTML = '';
-    [['', ''], [T.ui.words, G.wordsSolved + ' / ' + G.model.words.length],
-      [T.ui.time, fmtTime(G.timeLeft)], [T.ui.score, G.score]].forEach(function (r) {
-      if (!r[0]) return;
+    const rows = [[T.ui.words, G.wordsSolved + ' / ' + G.model.words.length]];
+    if (timerOn()) rows.push([T.ui.time, fmtTime(G.timeLeft)]);
+    rows.push([T.ui.score, G.score]);
+    rows.forEach(function (r) {
       const d = document.createElement('div');
       d.className = 'row';
       d.innerHTML = '<span></span><span></span>';
