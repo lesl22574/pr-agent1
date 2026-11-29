@@ -132,11 +132,17 @@ window.YaSDK = (function () {
   /* Межстраничная реклама. cb(wasShown) вызывается всегда. */
   function showFullscreenAd(cb) {
     const done = function (shown) { try { cb && cb(!!shown); } catch (e) {} };
-    if (!state.available || !state.ysdk || !state.ysdk.adv) { done(false); return; }
+    if (!state.available || !state.ysdk || !state.ysdk.adv) {
+      try { console.info('YaSDK: межстраничная реклама пропущена — SDK недоступен или adv отсутствует (офлайн/не на площадке?)'); } catch (e) {}
+      done(false); return;
+    }
 
     const now = Date.now();
     const min = CFG.adMinInterval || 60000;
-    if (state.lastAdAt && now - state.lastAdAt < min) { log('реклама: слишком рано, пропуск'); done(false); return; }
+    if (state.lastAdAt && now - state.lastAdAt < min) {
+      try { console.info('YaSDK: реклама отклонена — не прошло', Math.round(min / 1000), 'с с прошлого показа'); } catch (e) {}
+      done(false); return;
+    }
     if (state.adPending) { done(false); return; }
 
     state.adPending = true;
@@ -153,15 +159,18 @@ window.YaSDK = (function () {
       state.ysdk.adv.showFullscreenAdv({
         callbacks: {
           onOpen: function () {
+            try { console.info('YaSDK: реклама открылась'); } catch (e) {}
             log('реклама открылась');
             try { if (window.CrosswordGame) window.CrosswordGame.onAdOpen(); } catch (e) {}
           },
           onClose: function (wasShown) {
+            try { console.info('YaSDK: реклама закрыта, показывалась:', wasShown); } catch (e) {}
             log('реклама закрыта, показывалась:', wasShown);
             try { if (window.CrosswordGame) window.CrosswordGame.onAdClose(wasShown); } catch (e) {}
             finish(wasShown);
           },
           onError: function (err) {
+            try { console.info('YaSDK: ошибка рекламы', err); } catch (e) {}
             log('ошибка рекламы', err);
             try { if (window.CrosswordGame) window.CrosswordGame.onAdClose(false); } catch (e) {}
             finish(false);

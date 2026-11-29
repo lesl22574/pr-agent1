@@ -96,9 +96,9 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
   console.log('\n5. Прохождение уровня');
   // межстраничная реклама: должна вызываться сразу после последнего слова, до «салюта»
+  // (adFirstLevelSkip = 0 по умолчанию — реклама разрешена и на 1-м уровне)
   const origAd = win.YaSDK.showFullscreenAd.bind(win.YaSDK);
   let adCalls = 0, adCb = null;
-  win.GAME_CONFIG.adFirstLevelSkip = 0;   // разрешить рекламу и на 1-м уровне, чтобы проверить
   win.YaSDK.showFullscreenAd = function (cb) { adCalls++; adCb = cb; };
   await solveAll(win, doc, lv, key);
   await sleep(900);
