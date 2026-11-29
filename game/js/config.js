@@ -9,8 +9,8 @@
 window.GAME_LANG = 'ru';
 
 window.GAME_CONFIG = {
-  useSDK: true,                    // подключать Yandex Games SDK (/sdk.js)
-  sdkPaths: ['/sdk.js', 'sdk.js'], // где искать sdk.js (площадка / локальный запуск)
+  useSDK: true,                    // подключать Yandex Games SDK (только при наличии сети / navigator.onLine)
+  sdkPaths: ['https://yandex.ru/games/sdk/v2', '/sdk.js', 'sdk.js'], // где искать SDK: первым грузится адрес Яндекс Игр; '/sdk.js' — для запуска на площадке (фолбэк)
   preferPlatformLang: true,        // язык площадки, если есть перевод
   adMinInterval: 60000,            // минимальная пауза между межстраничными роликами, мс
   adFirstLevelSkip: 1,             // не показывать рекламу после 1-го уровня

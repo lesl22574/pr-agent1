@@ -42,10 +42,21 @@ window.YaSDK = (function () {
   /* Инициализация SDK. Возвращает промис (никогда не отклоняется). */
   function init() {
     if (!CFG.useSDK) { log('SDK отключён в настройках'); return Promise.resolve(state); }
-    const paths = CFG.sdkPaths || ['/sdk.js', 'sdk.js'];
+    const paths = CFG.sdkPaths || ['https://yandex.ru/games/sdk/v2', '/sdk.js', 'sdk.js'];
 
-    // SDK уже мог подключиться статическим тегом <script src="/sdk.js"> в index.html —
-    // тогда не грузим его повторно
+    // SDK грузится ТОЛЬКО при наличии сети. Офлайн — автономный режим без единого
+    // сетевого запроса; когда сеть появится, SDK инициализируется и сообщит площадке ready().
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      log('сети нет — SDK не грузим, автономный режим');
+      const onOnline = function () {
+        window.removeEventListener('online', onOnline);
+        init().then(function () { if (state.available) ready(); });
+      };
+      window.addEventListener('online', onOnline);
+      return Promise.resolve(state);
+    }
+
+    // SDK уже мог подключиться иначе (например, статическим тегом) — не грузим его повторно
     const loader = window.YaGames
       ? Promise.resolve(state)
       : (function tryPaths(i) {

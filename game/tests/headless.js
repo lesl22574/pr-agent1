@@ -20,7 +20,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 (async function () {
   const vc = new VirtualConsole();
   vc.on('jsdomError', e => {
-    if (/sdk\.js|getContext/.test(e.message)) return;  // ожидаемо: нет SDK и canvas в jsdom
+    if (/sdk|getContext|YaGames/i.test(e.message)) return;  // ожидаемо: нет сети/SDK и canvas в jsdom
     console.log('  [jsdomError]', e.message); problems.push('jsdomError: ' + e.message);
   });
   vc.on('error', (...a) => { console.log('  [console.error]', ...a); problems.push('console.error: ' + a.join(' ')); });
