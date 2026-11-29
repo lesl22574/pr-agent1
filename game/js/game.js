@@ -1000,6 +1000,12 @@
 
   /* ---------------- Кнопки ---------------- */
   function bindUI() {
+    // Запрет контекстного меню: правая кнопка мыши и долгое нажатие на сенсорных экранах.
+    // (iOS Safari показывает «каллout»/меню по длинному тапу, если не запретить явно.)
+    document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    // Страховка от выделения текста и перетаскивания клеток на старых мобильных браузерах
+    document.addEventListener('selectstart', function (e) { e.preventDefault(); });
+    document.addEventListener('dragstart', function (e) { e.preventDefault(); });
     // меню
     $('btn-play').addEventListener('click', function () { Sfx.init(); Sfx.play('tap'); startLevel(Math.min(save.level, TOTAL_LEVELS)); });
     $('btn-levels').addEventListener('click', function () { Sfx.play('tap'); buildLevelsScreen(); showScreen('levels'); });
