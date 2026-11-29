@@ -17,8 +17,9 @@
     const loc = window.LOCALES || {};
     if (manual && loc[manual]) return manual;
     try {
-      if (CFG.preferPlatformLang && window.YaSDK && window.YaSDK.state.lang && loc[window.YaSDK.state.lang]) {
-        return window.YaSDK.state.lang;
+      const platformLang = (window.YaSDK && window.YaSDK.getLang) ? window.YaSDK.getLang() : (window.YaSDK && window.YaSDK.state && window.YaSDK.state.lang);
+      if (CFG.preferPlatformLang && platformLang && loc[platformLang]) {
+        return platformLang;
       }
       const nav = (navigator.language || 'ru').slice(0, 2).toLowerCase();
       if (loc[nav]) return nav;
@@ -787,9 +788,16 @@
     save.score += G.score;
     if (G.level + 1 <= TOTAL_LEVELS && save.level < G.level + 1) save.level = G.level + 1;
     persist();
-    Sfx.play('win');
-    confettiBurst();
-    showWin(stars, timeBonus, prev);
+    // Межстраничная реклама — сразу после последнего верного слова, ДО «салюта»
+    // и экрана победы. На время ролика игра на паузе (G.running=false, ввод заблокирован),
+    // звук глушится в onAdOpen/onAdClose (js/sdk.js). После закрытия — «салют» и итоги.
+    const showWinSequence = function () {
+      Sfx.play('win');
+      confettiBurst();
+      showWin(stars, timeBonus, prev);
+    };
+    if (G.level > (CFG.adFirstLevelSkip || 0) && window.YaSDK) showAdThen(showWinSequence);
+    else showWinSequence();
   }
 
   function showWin(stars, timeBonus, prevStars) {
@@ -995,7 +1003,13 @@
     if (!window.YaSDK) { finish(); return; }
     window.YaSDK.gameplayStop();
     G.running = false;
-    window.YaSDK.showFullscreenAd(function () { finish(); });
+    G.adOpen = true;                 // блокируем ввод/паузу на время ролика
+    window.YaSDK.showFullscreenAd(function () {
+      G.adOpen = false;
+      // страховка: звук должен вернуться даже если onAdClose не сработал
+      Sfx.setMuted(!(save.sound !== false));
+      finish();
+    });
   }
 
   /* ---------------- Кнопки ---------------- */
@@ -1043,14 +1057,15 @@
     $('btn-restart').addEventListener('click', function () { hideOverlay('ov-pause'); restartLevel(); });
     $('btn-menu').addEventListener('click', function () { Sfx.play('tap'); hideOverlay('ov-pause'); goMenu(); });
     $('btn-hint').addEventListener('click', useHint);
-    $('cluePrev').addEventListener('click', function () { jumpWord(-1); });
-    $('clueNext').addEventListener('click', function () { jumpWord(1); });
+    $('cluePrev').addEventListener('click', function () { if (G.adOpen) return; jumpWord(-1); });
+    $('clueNext').addEventListener('click', function () { if (G.adOpen) return; jumpWord(1); });
     $('clueBody').addEventListener('click', function () {
+      if (G.adOpen) return;
       // повторное нажатие на определение переключает направление слова
       const cell = currentCell();
       if (cell) selectCell(cell, true);
     });
-    $('btn-allwords').addEventListener('click', function () { Sfx.play('tap'); hideOverlay('ov-clues'); showOverlay('ov-clues'); buildCluesList(); });
+    $('btn-allwords').addEventListener('click', function () { if (G.adOpen) return; Sfx.play('tap'); hideOverlay('ov-clues'); showOverlay('ov-clues'); buildCluesList(); });
     $('btn-clues-close').addEventListener('click', function () { hideOverlay('ov-clues'); });
 
     // победа
@@ -1060,8 +1075,7 @@
       const isLast = G.level >= TOTAL_LEVELS;
       const next = isLast ? Math.min(save.level, TOTAL_LEVELS) : G.level + 1;
       const goNext = function () { if (isLast) { buildLevelsScreen(); showScreen('levels'); } else startLevel(next); };
-      if (!isLast && G.level >= (CFG.adFirstLevelSkip || 0)) showAdThen(goNext);
-      else goNext();
+      goNext();   // реклама уже показана в completeLevel, сразу после последнего слова
     });
     $('btn-win-retry').addEventListener('click', function () { hideOverlay('ov-win'); restartLevel(); });
     $('btn-win-levels').addEventListener('click', function () { Sfx.play('tap'); hideOverlay('ov-win'); buildLevelsScreen(); showScreen('levels'); });
@@ -1072,6 +1086,7 @@
 
     // поле
     $('board').addEventListener('click', function (e) {
+      if (G.adOpen) return;   // во время межстраничной рекламы поле неактивно
       const el = e.target.closest('.cell');
       if (!el || !G.model) return;
       const cell = G.model.cells.get(el.dataset.key);
@@ -1089,7 +1104,8 @@
         }
         return;
       }
-      if (e.key === 'Escape') { openPause(); return; }
+      if (e.key === 'Escape') { openPause(); return; }   // openPause сам не откроется во время рекламы
+      if (G.adOpen || !G.running) return;   // во время рекламы ввод заблокирован
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key;
       if (k === 'Backspace') { e.preventDefault(); backspace(); }
@@ -1112,7 +1128,7 @@
   }
 
   function openPause(fromSystem) {
-    if (G.completed) return;
+    if (G.completed || G.adOpen) return;   // во время рекламы пауза не открывается
     G.running = false;
     window.YaSDK && window.YaSDK.gameplayStop();
     const stats = $('pauseStats');
@@ -1189,6 +1205,11 @@
   function boot() {
     loadLocal();
     Sfx.setMuted(!(save.sound !== false));
+    // Вызов функции языка при старте (одноязычная игра — getLang()-заглушка из js/sdk.js,
+    // запрашивает язык площадки, но всегда отдаёт 'ru')
+    LANG = resolveLang();
+    T = window.LOCALES[LANG] || window.LOCALES.ru;
+    LEVELS = (window.LEVELS && (window.LEVELS[LANG] || window.LEVELS.ru)) || [];
     applyTexts();
     buildLogo($('logoGrid'), 120);
     buildLogo($('logoMini'), 0);

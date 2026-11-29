@@ -7,33 +7,9 @@
   <meta name="description" content="Кроссворды «Слово за словом» — 130 уровней на русском языке. Играйте онлайн, развивайте словарный запас.">
   <title>Слово за словом — кроссворды, 130 уровней</title>
   <link rel="stylesheet" href="css/style.css">
-   <script src="https://yandex.ru/games/sdk/v2"></script>
-   <script>
-
-YaGames.init({
-
-adv: {
-
-onAdvClose: wasShown => {
-
-console.info('adv closed!');
-
-}
-
-}
-
-})
-
-.then(ysdk => {
-
-//ysdk.adv.showFullscreenAdv();
-
-window.ysdk = ysdk;
-
-});
-
-
-</script>
+  <!-- Yandex Games SDK: статически с корня площадки (так требует Яндекс Игры).
+       Вне площадки файл не найдётся — js/sdk.js автоматически включает офлайн-режим. -->
+  <script src="/sdk.js"></script>
 </head>
 <body>
 <div id="app">

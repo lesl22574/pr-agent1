@@ -42,18 +42,24 @@ window.YaSDK = (function () {
   /* Инициализация SDK. Возвращает промис (никогда не отклоняется). */
   function init() {
     if (!CFG.useSDK) { log('SDK отключён в настройках'); return Promise.resolve(state); }
-    const paths = CFG.sdkPaths || ['https://yandex.ru/games/sdk/v2'];
+    const paths = CFG.sdkPaths || ['/sdk.js', 'sdk.js'];
 
-    return (function tryPaths(i) {
-      if (i >= paths.length) return Promise.resolve(state);
-      return loadScript(paths[i], 5000).then(function () {
-        if (window.YaGames) return null;
-        return tryPaths(i + 1);
-      }, function (e) {
-        log('не удалось загрузить', paths[i], e.message);
-        return tryPaths(i + 1);
-      });
-    })(0).then(function () {
+    // SDK уже мог подключиться статическим тегом <script src="/sdk.js"> в index.html —
+    // тогда не грузим его повторно
+    const loader = window.YaGames
+      ? Promise.resolve(state)
+      : (function tryPaths(i) {
+          if (i >= paths.length) return Promise.resolve(state);
+          return loadScript(paths[i], 5000).then(function () {
+            if (window.YaGames) return null;
+            return tryPaths(i + 1);
+          }, function (e) {
+            log('не удалось загрузить', paths[i], e.message);
+            return tryPaths(i + 1);
+          });
+        })(0);
+
+    return loader.then(function () {
       if (!window.YaGames) { log('SDK недоступен — офлайн-режим'); return state; }
       return window.YaGames.init().then(function (ysdk) {
         state.ysdk = ysdk;
@@ -81,6 +87,18 @@ window.YaSDK = (function () {
         return state;
       });
     });
+  }
+
+  /* Язык игры. Игра одноязычная (ru), поэтому функция-заглушка:
+     язык площадки запрашивается, но всегда отдаём поддерживаемый код. */
+  function getLang() {
+    try {
+      var l = state.lang || (state.ysdk && state.ysdk.environment && state.ysdk.environment.i18n && state.ysdk.environment.i18n.lang);
+      l = String(l || 'ru').slice(0, 2).toLowerCase();
+      return (l === 'ru') ? 'ru' : 'ru';   // пока единственный поддерживаемый язык — ru
+    } catch (e) {
+      return 'ru';
+    }
   }
 
   /* Game Ready — вызывается, когда игра полностью готова к игре */
@@ -161,6 +179,7 @@ window.YaSDK = (function () {
     state: state,
     init: init,
     ready: ready,
+    getLang: getLang,
     gameplayStart: gameplayStart,
     gameplayStop: gameplayStop,
     showFullscreenAd: showFullscreenAd,

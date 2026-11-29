@@ -95,8 +95,21 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   check('слово помечено как неверное', badCells > 0, badCells + ' клеток');
 
   console.log('\n5. Прохождение уровня');
+  // межстраничная реклама: должна вызываться сразу после последнего слова, до «салюта»
+  const origAd = win.YaSDK.showFullscreenAd.bind(win.YaSDK);
+  let adCalls = 0, adCb = null;
+  win.GAME_CONFIG.adFirstLevelSkip = 0;   // разрешить рекламу и на 1-м уровне, чтобы проверить
+  win.YaSDK.showFullscreenAd = function (cb) { adCalls++; adCb = cb; };
   await solveAll(win, doc, lv, key);
   await sleep(900);
+  check('межстраничная реклама вызвана после последнего слова', adCalls === 1, adCalls + ' раз');
+  check('на время рекламы игра на паузе', win.CrosswordGame.state.adOpen === true);
+  check('экран победы ждёт закрытия рекламы («салюта» ещё нет)', !shown('ov-win'));
+  adCb(true);   // эмулируем закрытие ролика
+  await sleep(1200);   // «салют» + появление звёзд в showWin
+  check('после рекламы показан экран победы («салют»)', shown('ov-win'));
+  check('после рекламы пауза снята', win.CrosswordGame.state.adOpen === false);
+  win.YaSDK.showFullscreenAd = origAd;
   // диагностика
   const st = win.CrosswordGame.state;
   const uns = st.model.words.filter(w => !w.solved);
