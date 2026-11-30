@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
+import com.yandex.mobile.ads.common.MobileAds
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -49,6 +50,7 @@ private val Green = Color(0xFF45D6A3)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        MobileAds.initialize(this) { }
         window.statusBarColor = android.graphics.Color.rgb(9, 13, 32)
         window.navigationBarColor = android.graphics.Color.rgb(9, 13, 32)
         val levels = assets.open("levels.json").bufferedReader().use { it.readText() }
