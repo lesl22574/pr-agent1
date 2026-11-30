@@ -89,11 +89,10 @@ class MainActivity : ComponentActivity() {
         ad.setInterstitialAdEventListener(object : InterstitialAdEventListener {
             override fun onAdLoaded() {
                 loadingInterstitial = false
-                if (isFinishing) ad.onDestroy() else loadedInterstitial = ad
+                if (!isFinishing) loadedInterstitial = ad
             }
             override fun onAdFailedToLoad(adRequestError: AdRequestError) {
                 loadingInterstitial = false
-                ad.onDestroy()
             }
             override fun onAdShown() = Unit
             override fun onAdDismissed() = finishInterstitial(ad)
@@ -107,7 +106,6 @@ class MainActivity : ComponentActivity() {
 
     private fun finishInterstitial(ad: InterstitialAd) {
         if (loadedInterstitial === ad) loadedInterstitial = null
-        ad.onDestroy()
         val action = continueAfterInterstitial
         continueAfterInterstitial = null
         action?.invoke()
@@ -117,10 +115,7 @@ class MainActivity : ComponentActivity() {
     fun showInterstitialAfterCelebration(onContinue: () -> Unit) {
         val ad = loadedInterstitial
         if (ad == null || isFinishing || !ad.isLoaded()) {
-            if (ad != null) {
-                loadedInterstitial = null
-                ad.onDestroy()
-            }
+            if (ad != null) loadedInterstitial = null
             onContinue()
             preloadInterstitial()
             return
@@ -131,14 +126,12 @@ class MainActivity : ComponentActivity() {
         } catch (_: RuntimeException) {
             continueAfterInterstitial = null
             loadedInterstitial = null
-            ad.onDestroy()
             onContinue()
             preloadInterstitial()
         }
     }
 
     override fun onDestroy() {
-        loadedInterstitial?.onDestroy()
         loadedInterstitial = null
         continueAfterInterstitial = null
         super.onDestroy()
