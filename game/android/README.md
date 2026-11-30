@@ -4,7 +4,7 @@
 
 ## Сборка
 
-Откройте **эту папку `game/android`** как отдельный проект в Android Studio и дождитесь синхронизации Gradle. Требуются Android SDK Platform 31 и совместимая JDK 11. Версии проекта зафиксированы под исходный стек: Android Gradle Plugin **7.0.2**, Gradle **7.0.2**, Kotlin **1.5.31**, Jetpack Compose **1.0.3**. Из командной строки APK собирается командой `./gradlew assembleDebug`.
+Откройте **эту папку `game/android`** как отдельный проект в Android Studio и дождитесь синхронизации Gradle. Требуются Android SDK Platform 31 и совместимая JDK 11. Версии проекта зафиксированы под исходный стек: Android Gradle Plugin **7.0.2**, Gradle **7.0.2**, Kotlin **1.6.0**, Jetpack Compose **1.1.0**. Из командной строки APK собирается командой `./gradlew assembleDebug`.
 
 ## Игровые возможности
 
