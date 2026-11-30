@@ -22,6 +22,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +37,14 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 import com.yandex.mobile.ads.common.MobileAds
+import com.yandex.mobile.ads.common.AdRequest
+import com.yandex.mobile.ads.common.AdRequestError
+import com.yandex.mobile.ads.common.AdError
+import com.yandex.mobile.ads.common.ImpressionData
+import com.yandex.mobile.ads.interstitial.InterstitialAd
+import com.yandex.mobile.ads.interstitial.InterstitialAdEventListener
+import com.yandex.mobile.ads.interstitial.InterstitialAdLoadListener
+import com.yandex.mobile.ads.interstitial.InterstitialAdLoader
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -49,15 +58,74 @@ private val Muted = Color(0xFFAAB4D6)
 private val Green = Color(0xFF45D6A3)
 
 class MainActivity : ComponentActivity() {
+    private var interstitialLoader: InterstitialAdLoader? = null
+    private var loadedInterstitial: InterstitialAd? = null
+    private var loadingInterstitial = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        MobileAds.initialize(this) { }
+        MobileAds.initialize(this) { preloadInterstitial() }
         window.statusBarColor = android.graphics.Color.rgb(9, 13, 32)
         window.navigationBarColor = android.graphics.Color.rgb(9, 13, 32)
         val levels = assets.open("levels.json").bufferedReader().use { it.readText() }
         val prefs = getSharedPreferences("slovo_progress", MODE_PRIVATE)
         val engine = CrosswordEngine(JSONArray(levels), prefs)
         setContent { CrosswordApp(engine) }
+    }
+
+    private fun preloadInterstitial() {
+        if (isFinishing || loadingInterstitial || loadedInterstitial != null) return
+        val loader = interstitialLoader ?: InterstitialAdLoader(this).also { interstitialLoader = it }
+        loadingInterstitial = true
+        loader.loadAd(
+            AdRequest.Builder("demo-interstitial-yandex").build(),
+            object : InterstitialAdLoadListener {
+                override fun onAdLoaded(ad: InterstitialAd) {
+                    loadingInterstitial = false
+                    if (isFinishing) ad.setAdEventListener(null) else loadedInterstitial = ad
+                }
+                override fun onAdFailedToLoad(adRequestError: AdRequestError) {
+                    loadingInterstitial = false
+                }
+            }
+        )
+    }
+
+    fun showInterstitialAfterCelebration(onContinue: () -> Unit) {
+        val ad = loadedInterstitial
+        if (ad == null || isFinishing) {
+            onContinue()
+            preloadInterstitial()
+            return
+        }
+        loadedInterstitial = null
+        var continued = false
+        fun finishAd() {
+            if (continued) return
+            continued = true
+            ad.setAdEventListener(null)
+            onContinue()
+            preloadInterstitial()
+        }
+        ad.setAdEventListener(object : InterstitialAdEventListener {
+            override fun onAdShown() = Unit
+            override fun onAdFailedToShow(adError: AdError) = finishAd()
+            override fun onAdDismissed() = finishAd()
+            override fun onAdClicked() = Unit
+            override fun onAdImpression(impressionData: ImpressionData?) = Unit
+        })
+        try {
+            ad.show(this)
+        } catch (_: RuntimeException) {
+            finishAd()
+        }
+    }
+
+    override fun onDestroy() {
+        loadedInterstitial?.setAdEventListener(null)
+        loadedInterstitial = null
+        interstitialLoader = null
+        super.onDestroy()
     }
 }
 
@@ -260,6 +328,7 @@ private class CrosswordEngine(private val json: JSONArray, private val prefs: an
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun CrosswordApp(engine: CrosswordEngine) {
+    val activity = LocalContext.current as? MainActivity
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = remember { FocusRequester() }
     var imeValue by remember { mutableStateOf(TextFieldValue("")) }
@@ -296,7 +365,11 @@ private fun CrosswordApp(engine: CrosswordEngine) {
                     imeValue = next
                 }
             }
-            if (engine.overlay.isNotEmpty()) Overlay(engine)
+            if (engine.overlay.isNotEmpty()) Overlay(engine) { continueAfterWin ->
+                if (engine.overlay == "win" && engine.level < engine.levelCount && activity != null) {
+                    activity.showInterstitialAfterCelebration(continueAfterWin)
+                } else continueAfterWin()
+            }
         }
     }
 }
@@ -453,7 +526,7 @@ private fun CrosswordBoard(engine: CrosswordEngine, modifier: Modifier = Modifie
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun Overlay(engine: CrosswordEngine) {
+private fun Overlay(engine: CrosswordEngine, onContinueAfterWin: (() -> Unit) -> Unit) {
     val name = engine.overlay
     Dialog(onDismissRequest = {
         if (name == "pause") engine.resume()
@@ -473,12 +546,17 @@ private fun Overlay(engine: CrosswordEngine) {
                         }
                     }
                     "win" -> Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("🏆", fontSize = 42.sp)
+                        Text("🎆   🏆   🎆", fontSize = 38.sp)
                         Text("УРОВЕНЬ ПРОЙДЕН!", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                         Text("${"★".repeat(if (engine.hintsUsed == 0) 3 else if (engine.hintsUsed <= 2) 2 else 1)}${"☆".repeat(if (engine.hintsUsed == 0) 0 else if (engine.hintsUsed <= 2) 1 else 2)}", color = Gold, fontSize = 32.sp, modifier = Modifier.padding(10.dp))
                         Text("Слов разгадано: ${engine.wordsSolved} из ${engine.words.size}\nПодсказок: ${engine.hintsUsed}\nОчки: ${engine.score}", color = Muted, textAlign = TextAlign.Center, lineHeight = 24.sp)
                         Spacer(Modifier.height(20.dp))
-                        ActionButton(if (engine.level < engine.levelCount) "▶   СЛЕДУЮЩИЙ УРОВЕНЬ" else "УРОВНИ", Modifier.fillMaxWidth(), true) { if (engine.level < engine.levelCount) engine.start(engine.level + 1) else engine.selectLevels() }
+                        ActionButton(if (engine.level < engine.levelCount) "▶   СЛЕДУЮЩИЙ УРОВЕНЬ" else "УРОВНИ", Modifier.fillMaxWidth(), true) {
+                            val continueGame: () -> Unit = {
+                                if (engine.level < engine.levelCount) engine.start(engine.level + 1) else engine.selectLevels()
+                            }
+                            if (engine.level < engine.levelCount) onContinueAfterWin(continueGame) else continueGame()
+                        }
                         Spacer(Modifier.height(8.dp)); ActionButton("▦   ВСЕ УРОВНИ", Modifier.fillMaxWidth()) { engine.selectLevels() }
                     }
                     "words" -> Column(Modifier.fillMaxWidth().heightIn(max = 600.dp).padding(16.dp)) {
@@ -496,7 +574,7 @@ private fun Overlay(engine: CrosswordEngine) {
                     }
                     "howto" -> Column(Modifier.padding(22.dp)) {
                         Text("КАК ИГРАТЬ", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                        Text("\n1. Нажимайте на клетку, чтобы выбрать слово. Повторное нажатие переключает направление.\n\n2. Вводите буквы с помощью обычной клавиатуры Android.\n\n3. Заполните слово по подсказке. Верные слова отмечаются автоматически.\n\n4. За каждое слово начисляется бонус времени. Подсказки открывают случайную букву.\n\nЗаработайте до трёх звёзд — без подсказок!", color = Ink, lineHeight = 22.sp)
+                        Text("\n1. Нажимайте на клетку, чтобы выбрать слово. Повторное нажатие переключает направление.\n\n2. Вводите буквы с помощью обычной клавиатуры Android.\n\n3. Заполните слово по подсказке. Верные слова отмечаются автоматически.\n\n4. За каждое разгаданное слово начисляются очки. Подсказки открывают случайную букву.\n\nЗаработайте до трёх звёзд — без подсказок!", color = Ink, lineHeight = 22.sp)
                         Spacer(Modifier.height(14.dp)); ActionButton("ПОНЯТНО", Modifier.fillMaxWidth(), true) { engine.showOverlay("") }
                     }
                     "reset" -> Column(Modifier.padding(22.dp)) {
