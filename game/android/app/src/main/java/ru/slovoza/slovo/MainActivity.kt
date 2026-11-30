@@ -86,8 +86,8 @@ class MainActivity : ComponentActivity() {
         if (!adsReady || isFinishing || loadingInterstitial || loadedInterstitial != null) return
         loadingInterstitial = true
         val ad = InterstitialAd(this).apply { setAdUnitId("demo-interstitial-yandex") }
-        ad.setAdEventListener(object : InterstitialAdEventListener {
-            override fun onLoaded() {
+        ad.setInterstitialAdEventListener(object : InterstitialAdEventListener {
+            override fun onAdLoaded() {
                 loadingInterstitial = false
                 if (isFinishing) ad.onDestroy() else loadedInterstitial = ad
             }
@@ -97,6 +97,8 @@ class MainActivity : ComponentActivity() {
             }
             override fun onAdShown() = Unit
             override fun onAdDismissed() = finishInterstitial(ad)
+            override fun onImpression(impressionData: ImpressionData?) = Unit
+            override fun onAdClicked() = Unit
             override fun onLeftApplication() = Unit
             override fun onReturnedToApplication() = Unit
         })
