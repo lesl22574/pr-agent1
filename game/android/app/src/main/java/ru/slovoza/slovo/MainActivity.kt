@@ -400,7 +400,7 @@ private fun BottomYandexBanner(modifier: Modifier = Modifier) {
                 val banner = remember(widthDp) {
                     BannerAdView(activity).apply {
                         setAdUnitId("demo-banner-yandex")
-                        setAdSize(AdSize.stickySize(activity, widthDp))
+                        setAdSize(AdSize.stickySize(widthDp))
                         setBannerAdEventListener(object : BannerAdEventListener {
                             override fun onAdLoaded() = Unit
                             override fun onAdFailedToLoad(adRequestError: AdRequestError) = Unit
