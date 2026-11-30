@@ -28,6 +28,14 @@ import ru.slovo.zaslovom.data.Levels
 import ru.slovo.zaslovom.data.ProgressStore
 import ru.slovo.zaslovom.data.Texts
 
+/** Снимок прогресса для меню. */
+private data class MenuSnapshot(
+    val level: Int,
+    val stars: Int,
+    val score: Int,
+    val solved: Int
+)
+
 /**
  * Главное меню: логотип, статистика, прогресс и кнопки.
  */
@@ -44,13 +52,20 @@ fun MenuScreen(
     val tip = remember { Texts.TIPS.random() }
     var soundOn by remember { mutableStateOf(progress.soundOn) }
 
-    // перечитываем прогресс при каждом показе меню (и после сброса)
-    val level = progress.level
-    val starsTotal = progress.totalStars
-    val score = progress.score
-    val solved = progress.solvedCount
-    // refreshKey в списке ключей — чтобы сброс прогресса перерисовал экран
-    remember(refreshKey) { level to solved }
+    // прогресс перечитывается при каждом показе меню; refreshKey
+    // заставляет перечитать его после сброса
+    val snapshot = remember(refreshKey) {
+        MenuSnapshot(
+            level = progress.level,
+            stars = progress.totalStars,
+            score = progress.score,
+            solved = progress.solvedCount
+        )
+    }
+    val level = snapshot.level
+    val starsTotal = snapshot.stars
+    val score = snapshot.score
+    val solved = snapshot.solved
 
     Column(
         modifier = Modifier
