@@ -451,6 +451,7 @@ private fun CrosswordBoard(engine: CrosswordEngine, modifier: Modifier = Modifie
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun Overlay(engine: CrosswordEngine) {
     val name = engine.overlay
