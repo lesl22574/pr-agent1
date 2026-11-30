@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -37,14 +38,15 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 import com.yandex.mobile.ads.common.MobileAds
+import com.yandex.mobile.ads.common.InitializationListener
 import com.yandex.mobile.ads.common.AdRequest
 import com.yandex.mobile.ads.common.AdRequestError
-import com.yandex.mobile.ads.common.AdError
 import com.yandex.mobile.ads.common.ImpressionData
+import com.yandex.mobile.ads.banner.AdSize
+import com.yandex.mobile.ads.banner.BannerAdEventListener
+import com.yandex.mobile.ads.banner.BannerAdView
 import com.yandex.mobile.ads.interstitial.InterstitialAd
 import com.yandex.mobile.ads.interstitial.InterstitialAdEventListener
-import com.yandex.mobile.ads.interstitial.InterstitialAdLoadListener
-import com.yandex.mobile.ads.interstitial.InterstitialAdLoader
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -58,13 +60,20 @@ private val Muted = Color(0xFFAAB4D6)
 private val Green = Color(0xFF45D6A3)
 
 class MainActivity : ComponentActivity() {
-    private var interstitialLoader: InterstitialAdLoader? = null
+    var adsReady by mutableStateOf(false)
+        private set
     private var loadedInterstitial: InterstitialAd? = null
     private var loadingInterstitial = false
+    private var continueAfterInterstitial: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        MobileAds.initialize(this) { preloadInterstitial() }
+        MobileAds.initialize(this, object : InitializationListener {
+            override fun onInitializationCompleted() {
+                adsReady = true
+                preloadInterstitial()
+            }
+        })
         window.statusBarColor = android.graphics.Color.rgb(9, 13, 32)
         window.navigationBarColor = android.graphics.Color.rgb(9, 13, 32)
         val levels = assets.open("levels.json").bufferedReader().use { it.readText() }
@@ -74,57 +83,62 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun preloadInterstitial() {
-        if (isFinishing || loadingInterstitial || loadedInterstitial != null) return
-        val loader = interstitialLoader ?: InterstitialAdLoader(this).also { interstitialLoader = it }
+        if (!adsReady || isFinishing || loadingInterstitial || loadedInterstitial != null) return
         loadingInterstitial = true
-        loader.loadAd(
-            AdRequest.Builder("demo-interstitial-yandex").build(),
-            object : InterstitialAdLoadListener {
-                override fun onAdLoaded(ad: InterstitialAd) {
-                    loadingInterstitial = false
-                    if (isFinishing) ad.setAdEventListener(null) else loadedInterstitial = ad
-                }
-                override fun onAdFailedToLoad(adRequestError: AdRequestError) {
-                    loadingInterstitial = false
-                }
+        val ad = InterstitialAd(this).apply { setAdUnitId("demo-interstitial-yandex") }
+        ad.setAdEventListener(object : InterstitialAdEventListener {
+            override fun onLoaded() {
+                loadingInterstitial = false
+                if (isFinishing) ad.onDestroy() else loadedInterstitial = ad
             }
-        )
+            override fun onAdFailedToLoad(adRequestError: AdRequestError) {
+                loadingInterstitial = false
+                ad.onDestroy()
+            }
+            override fun onAdShown() = Unit
+            override fun onAdDismissed() = finishInterstitial(ad)
+            override fun onLeftApplication() = Unit
+            override fun onReturnedToApplication() = Unit
+        })
+        ad.loadAd(AdRequest.Builder().build())
+    }
+
+    private fun finishInterstitial(ad: InterstitialAd) {
+        if (loadedInterstitial === ad) loadedInterstitial = null
+        ad.onDestroy()
+        val action = continueAfterInterstitial
+        continueAfterInterstitial = null
+        action?.invoke()
+        preloadInterstitial()
     }
 
     fun showInterstitialAfterCelebration(onContinue: () -> Unit) {
         val ad = loadedInterstitial
-        if (ad == null || isFinishing) {
+        if (ad == null || isFinishing || !ad.isLoaded()) {
+            if (ad != null) {
+                loadedInterstitial = null
+                ad.onDestroy()
+            }
             onContinue()
             preloadInterstitial()
             return
         }
-        loadedInterstitial = null
-        var continued = false
-        fun finishAd() {
-            if (continued) return
-            continued = true
-            ad.setAdEventListener(null)
+        continueAfterInterstitial = onContinue
+        try {
+            ad.show()
+        } catch (_: RuntimeException) {
+            continueAfterInterstitial = null
+            loadedInterstitial = null
+            ad.onDestroy()
             onContinue()
             preloadInterstitial()
-        }
-        ad.setAdEventListener(object : InterstitialAdEventListener {
-            override fun onAdShown() = Unit
-            override fun onAdFailedToShow(adError: AdError) = finishAd()
-            override fun onAdDismissed() = finishAd()
-            override fun onAdClicked() = Unit
-            override fun onAdImpression(impressionData: ImpressionData?) = Unit
-        })
-        try {
-            ad.show(this)
-        } catch (_: RuntimeException) {
-            finishAd()
         }
     }
 
     override fun onDestroy() {
-        loadedInterstitial?.setAdEventListener(null)
+        loadedInterstitial?.onDestroy()
         loadedInterstitial = null
-        interstitialLoader = null
+        continueAfterInterstitial = null
         super.onDestroy()
     }
 }
@@ -350,25 +364,66 @@ private fun CrosswordApp(engine: CrosswordEngine) {
         }
     }
     MaterialTheme {
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF111938), Night)))) {
-            when (engine.screen) {
-                "menu" -> MenuScreen(engine)
-                "levels" -> LevelsScreen(engine)
-                else -> GameScreen(engine, focus, imeValue) { next ->
-                    if (next.composition == null) {
-                        val before = committed
-                        val after = next.text
-                        if (after.length > before.length && after.startsWith(before)) after.substring(before.length).forEach { engine.type(it.toString().uppercase().firstOrNull() ?: it) }
-                        else if (after.length < before.length) repeat(before.length - after.length) { engine.backspace() }
-                        committed = after
+        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF111938), Night)))) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when (engine.screen) {
+                    "menu" -> MenuScreen(engine)
+                    "levels" -> LevelsScreen(engine)
+                    else -> GameScreen(engine, focus, imeValue) { next ->
+                        if (next.composition == null) {
+                            val before = committed
+                            val after = next.text
+                            if (after.length > before.length && after.startsWith(before)) after.substring(before.length).forEach { engine.type(it.toString().uppercase().firstOrNull() ?: it) }
+                            else if (after.length < before.length) repeat(before.length - after.length) { engine.backspace() }
+                            committed = after
+                        }
+                        imeValue = next
                     }
-                    imeValue = next
+                }
+                if (engine.overlay.isNotEmpty()) Overlay(engine) { continueAfterWin ->
+                    if (engine.overlay == "win" && engine.level < engine.levelCount && activity != null) {
+                        activity.showInterstitialAfterCelebration(continueAfterWin)
+                    } else continueAfterWin()
                 }
             }
-            if (engine.overlay.isNotEmpty()) Overlay(engine) { continueAfterWin ->
-                if (engine.overlay == "win" && engine.level < engine.levelCount && activity != null) {
-                    activity.showInterstitialAfterCelebration(continueAfterWin)
-                } else continueAfterWin()
+            // Keep the banner out of active gameplay, where the system keyboard and board need space.
+            val showBanner = engine.screen != "game"
+            if (showBanner && activity?.adsReady == true) {
+                BottomYandexBanner(Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomYandexBanner(modifier: Modifier = Modifier) {
+    val activity = LocalContext.current as? MainActivity ?: return
+    BoxWithConstraints(modifier.background(Color.White), contentAlignment = Alignment.Center) {
+        val widthDp = maxWidth.value.toInt()
+        if (widthDp > 0) {
+            key(widthDp) {
+                val banner = remember(widthDp) {
+                    BannerAdView(activity).apply {
+                        setAdUnitId("demo-banner-yandex")
+                        setAdSize(AdSize.stickySize(activity, widthDp))
+                        setBannerAdEventListener(object : BannerAdEventListener {
+                            override fun onAdLoaded() = Unit
+                            override fun onAdFailedToLoad(adRequestError: AdRequestError) = Unit
+                            override fun onAdClicked() = Unit
+                            override fun onLeftApplication() = Unit
+                            override fun onReturnedToApplication() = Unit
+                            override fun onImpression(impressionData: ImpressionData?) = Unit
+                        })
+                        loadAd(AdRequest.Builder().build())
+                    }
+                }
+                DisposableEffect(banner) {
+                    onDispose {
+                        banner.setBannerAdEventListener(null)
+                        banner.destroy()
+                    }
+                }
+                AndroidView(factory = { banner }, modifier = Modifier.fillMaxWidth().wrapContentHeight())
             }
         }
     }
