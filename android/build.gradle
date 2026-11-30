@@ -1,0 +1,30 @@
+// ============================================================
+//  Корневой build.gradle проекта «Слово за словом» (Android)
+//
+//  Версии жёстко зафиксированы под старый стек:
+//    Gradle 7.0.2  ·  Android Gradle Plugin 7.0.2
+//    Kotlin 1.6.10 ·  Jetpack Compose 1.0.5 ·  Yandex Mobile Ads 5.5.0
+// ============================================================
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath("com.android.tools.build:gradle:7.0.2")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.6.10")
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+tasks.register("clean", Delete::class.java) {
+    delete(rootProject.buildDir)
+}

@@ -1,0 +1,85 @@
+plugins {
+    id("com.android.application")
+    id("kotlin-android")
+}
+
+// ID рекламных блоков: берутся из gradle.properties,
+// чтобы не менять код при смене площадки.
+val bannerAdUnitId: String =
+    (project.findProperty("YANDEX_BANNER_AD_UNIT_ID") as String?) ?: "demo-banner-yandex"
+val interstitialAdUnitId: String =
+    (project.findProperty("YANDEX_INTERSTITIAL_AD_UNIT_ID") as String?) ?: "demo-interstitial-yandex"
+
+android {
+    compileSdk = 31
+
+    defaultConfig {
+        applicationId = "ru.slovo.zaslovom"
+        minSdk = 23
+        targetSdk = 31
+        versionCode = 1
+        versionName = "1.0"
+
+        buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$bannerAdUnitId\"")
+        buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$interstitialAdUnitId\"")
+    }
+
+    buildTypes {
+        getByName("debug") {
+            isMinifyEnabled = false
+        }
+        getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    // Compose 1.0.5 собран компилятором Kotlin 1.5.31.
+    // Ставить больше 1.1.1 нельзя: с Kotlin 1.6.10 компилятор падает.
+    composeOptions {
+        kotlinCompilerExtensionVersion = "1.1.1"
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = "1.8"
+    }
+
+    packagingOptions {
+        resources.excludes += setOf(
+            "META-INF/AL2.0",
+            "META-INF/LGPL2.1",
+            "META-INF/*.kotlin_module"
+        )
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.6.0")
+    implementation("androidx.appcompat:appcompat:1.3.1")
+    implementation("androidx.activity:activity-compose:1.3.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.3.1")
+
+    // Jetpack Compose 1.0.x (Material 2)
+    implementation("androidx.compose.ui:ui:1.0.5")
+    implementation("androidx.compose.foundation:foundation:1.0.5")
+    implementation("androidx.compose.material:material:1.0.5")
+
+    // Yandex Mobile Ads SDK: версия 5.5.0 совместима с Kotlin 1.5/1.6.
+    implementation("com.yandex.android:mobileads:5.5.0")
+
+    debugImplementation("androidx.compose.ui:ui-tooling:1.0.5")
+}

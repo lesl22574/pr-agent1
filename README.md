@@ -33,3 +33,16 @@ YANDEX_INTERSTITIAL_AD_UNIT_ID=your-interstitial-placement-id
 ```
 
 The interstitial is shown only after a puzzle is solved and the player selects **Next level**. If no interstitial is ready, the next level opens immediately.
+
+## Android-версия
+
+Нативная версия кроссворда (Kotlin + Jetpack Compose, без WebView) лежит в папке
+[`android/`](android/README.md): те же 130 уровней, ввод с обычной клавиатуры Android
+(экранной клавиатуры нет), реклама Yandex Mobile Ads. Сборка — AGP 7.0.2,
+Gradle 7.0.2, Kotlin 1.6.10, Compose 1.0.5.
+
+```bash
+cd android && ./gradlew assembleDebug
+```
+
+Web-версия при этом не изменилась и продолжает работать как раньше.

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Иконка-логотип: три «клетки» кроссворда с буквами. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- верхняя строка: две клетки -->
+    <path
+        android:fillColor="#FFCF5C"
+        android:pathData="M26,28 L50,28 Q54,28 54,32 L54,52 Q54,56 50,56 L26,56 Q22,56 22,52 L22,32 Q22,28 26,28 Z" />
+    <path
+        android:fillColor="#FFE08A"
+        android:pathData="M58,28 L82,28 Q86,28 86,32 L86,52 Q86,56 82,56 L58,56 Q54,56 54,52 L54,32 Q54,28 58,28 Z" />
+
+    <!-- нижняя строка: клетка и пустое место -->
+    <path
+        android:fillColor="#5AD2FE"
+        android:pathData="M26,60 L50,60 Q54,60 54,64 L54,84 Q54,88 50,88 L26,88 Q22,88 22,84 L22,64 Q22,60 26,60 Z" />
+    <path
+        android:fillColor="#B07CFF"
+        android:pathData="M58,60 L82,60 Q86,60 86,64 L86,84 Q86,88 82,88 L58,88 Q54,88 54,84 L54,64 Q54,60 58,60 Z" />
+</vector>
