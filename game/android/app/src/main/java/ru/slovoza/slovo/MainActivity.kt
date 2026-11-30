@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
@@ -256,6 +257,7 @@ private class CrosswordEngine(private val json: JSONArray, private val prefs: an
     fun resetProgress() { stars.clear(); level = 1; unlockedLevel = 1; score = 0; prefs.edit().clear().apply(); screen = "menu"; overlay = ""; revision++ }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun CrosswordApp(engine: CrosswordEngine) {
     val keyboard = LocalSoftwareKeyboardController.current
