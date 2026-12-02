@@ -8,7 +8,7 @@ The repository contains a native Android version of the attached Sudoku game, im
 2. Allow Gradle sync to complete, then choose an emulator or connected Android device.
 3. Run the `app` configuration.
 
-The app targets Android 7.0 (API 24) and newer. The project uses Android Gradle Plugin 8.7.3, Kotlin 2.0.21, and Compose Material 3. Android Studio will download the required build components during sync.
+The app targets Android 7.0 (API 24) and newer. The project uses Android Gradle Plugin 8.7.3, Kotlin 2.0.21, and Compose Material. Android Studio will download the required build components during sync.
 
 ## Included in the native app
 
@@ -25,13 +25,8 @@ The Android implementation is fully native and does not embed a WebView. Sudoku 
 
 ## Yandex ads
 
-The app currently uses Yandex demo placements for testing: `demo-banner-yandex` and `demo-interstitial-yandex`. Before publishing, replace them with placement IDs from your Yandex Advertising Network account. Set these Gradle properties in your local `~/.gradle/gradle.properties` (or pass them with `-P`):
+The app uses Yandex Mobile Ads SDK 5.0.0 and demo placements `R-M-DEMO-320x50` and `R-M-DEMO-interstitial`. Before publishing, replace the placement IDs in `app/src/main/java/com/littlelogic/sudoku/ads/AdsConfig.kt` with IDs from your Yandex Advertising Network account.
 
-```properties
-YANDEX_BANNER_AD_UNIT_ID=your-banner-placement-id
-YANDEX_INTERSTITIAL_AD_UNIT_ID=your-interstitial-placement-id
-```
-
-The interstitial is shown only after a puzzle is solved and the player selects **Next level**. If no interstitial is ready, the next level opens immediately.
+The interstitial is requested at the transition after a puzzle is solved. If it is unavailable, the game continues without it.
 
 The app initializes the Yandex Mobile Ads SDK before requesting ads. If banner loading fails, the error code, description, and placement ID are shown at the bottom of the screen and logged under `YandexAds` in Logcat. Initialization exceptions are displayed there as well.

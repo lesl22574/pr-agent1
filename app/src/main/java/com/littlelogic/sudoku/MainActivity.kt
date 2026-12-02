@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
             LittleLogicTheme {
                 val adsController = remember { AdsController(this@MainActivity) }
                 val adsReady by AdsSdk.ready.collectAsState()
+                val adsError by AdsSdk.error.collectAsState()
 
                 LaunchedEffect(adsReady) {
                     if (adsReady) adsController.preload()
@@ -40,6 +41,7 @@ class MainActivity : ComponentActivity() {
                     viewModel = viewModel,
                     adsController = adsController,
                     adsReady = adsReady,
+                    adsError = adsError,
                 )
             }
         }

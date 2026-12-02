@@ -2,11 +2,20 @@ package com.littlelogic.sudoku.ads
 
 import android.util.Log
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.material.Text
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +38,7 @@ private const val TAG = "YandexAds"
 @Composable
 fun YandexStickyBanner(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    var loadError by remember { mutableStateOf<String?>(null) }
 
     val banner = remember {
         BannerAdView(context).apply {
@@ -37,10 +47,13 @@ fun YandexStickyBanner(modifier: Modifier = Modifier) {
             setBannerAdEventListener(object : BannerAdEventListener {
                 override fun onAdLoaded() {
                     Log.d(TAG, "banner loaded")
+                    loadError = null
                 }
 
                 override fun onAdFailedToLoad(error: AdRequestError) {
-                    Log.d(TAG, "banner unavailable: ${error.description}")
+                    val message = "Баннер: ошибка ${error.code}: ${error.description} (блок: ${AdsConfig.BANNER_AD_UNIT_ID})"
+                    Log.e(TAG, message)
+                    loadError = message
                 }
 
                 override fun onImpression(data: ImpressionData?) = Unit
@@ -58,13 +71,22 @@ fun YandexStickyBanner(modifier: Modifier = Modifier) {
         banner.loadAd(AdRequest.Builder().build())
     }
 
-    Box(
-        modifier = modifier.fillMaxWidth().height(50.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        AndroidView(
-            factory = { banner },
-            modifier = Modifier.width(320.dp).height(50.dp),
-        )
+    DisposableEffect(banner) {
+        onDispose { banner.destroy() }
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            AndroidView(
+                factory = { banner },
+                modifier = Modifier.width(320.dp).height(50.dp),
+            )
+        }
+        loadError?.let { message ->
+            Text(message, modifier = Modifier.fillMaxWidth().padding(8.dp), color = Color.Red, fontSize = 12.sp)
+        }
     }
 }

@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Scaffold
 import androidx.compose.material.SnackbarHostState
 import androidx.compose.material.Surface
+import androidx.compose.material.Text
 import androidx.compose.material.rememberScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -42,6 +44,7 @@ fun SudokuApp(
     viewModel: SudokuViewModel,
     adsController: AdsController,
     adsReady: Boolean,
+    adsError: String?,
 ) {
     val state by viewModel.state.collectAsState()
     if (!state.isBoardReady) return
@@ -89,11 +92,15 @@ fun SudokuApp(
         scaffoldState = scaffoldState,
         backgroundColor = Paper,
         bottomBar = {
-            if (adsReady) {
-                Surface(color = Color.White) {
+            if (adsReady || adsError != null) {
+                Surface(color = Color.White, modifier = Modifier.navigationBarsPadding()) {
                     Column {
                         Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
-                        YandexStickyBanner()
+                        if (adsError != null) {
+                            Text("Ошибка инициализации рекламы: $adsError", Modifier.padding(8.dp), color = Color.Red)
+                        } else {
+                            YandexStickyBanner()
+                        }
                     }
                 }
             }
