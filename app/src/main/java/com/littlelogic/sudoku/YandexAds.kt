@@ -1,15 +1,24 @@
 package com.littlelogic.sudoku
 
 import android.app.Activity
+import android.util.Log
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.key
@@ -34,24 +43,39 @@ internal fun YandexBanner(modifier: Modifier = Modifier) {
         val adWidthDp = maxWidth.value.roundToInt()
         if (adWidthDp > 0) {
             key(adWidthDp) {
-                AndroidView(
-                    factory = { viewContext ->
-                        BannerAdView(viewContext).apply {
-                            setAdSize(BannerAdSize.sticky(viewContext, adWidthDp))
-                            setBannerAdEventListener(object : BannerAdEventListener {
-                                override fun onAdLoaded() = Unit
-                                override fun onAdFailedToLoad(adRequestError: AdRequestError) = Unit
-                                override fun onAdClicked() = Unit
-                                override fun onLeftApplication() = Unit
-                                override fun onReturnedToApplication() = Unit
-                                override fun onImpression(impressionData: ImpressionData?) = Unit
-                            })
-                            loadAd(AdRequest.Builder(BuildConfig.YANDEX_BANNER_AD_UNIT_ID).build())
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().wrapContentHeight(),
-                    onRelease = { banner -> banner.destroy() },
-                )
+                var loadError by remember { mutableStateOf<String?>(null) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    AndroidView(
+                        factory = { viewContext ->
+                            BannerAdView(viewContext).apply {
+                                setAdSize(BannerAdSize.sticky(viewContext, adWidthDp))
+                                setBannerAdEventListener(object : BannerAdEventListener {
+                                    override fun onAdLoaded() { loadError = null }
+                                    override fun onAdFailedToLoad(adRequestError: AdRequestError) {
+                                        val message = "Баннер: ошибка ${adRequestError.code}: ${adRequestError.description} (блок: ${adRequestError.adUnitId})"
+                                        Log.e("YandexAds", message)
+                                        loadError = message
+                                    }
+                                    override fun onAdClicked() = Unit
+                                    override fun onLeftApplication() = Unit
+                                    override fun onReturnedToApplication() = Unit
+                                    override fun onImpression(impressionData: ImpressionData?) = Unit
+                                })
+                                loadAd(AdRequest.Builder(BuildConfig.YANDEX_BANNER_AD_UNIT_ID).build())
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().wrapContentHeight(),
+                        onRelease = { banner -> banner.destroy() },
+                    )
+                    loadError?.let { message ->
+                        Text(
+                            text = message,
+                            modifier = Modifier.fillMaxWidth().padding(8.dp),
+                            color = Color.Red,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
             }
         }
     }

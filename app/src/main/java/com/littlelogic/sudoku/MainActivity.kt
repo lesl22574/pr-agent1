@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
@@ -61,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.yandex.mobile.ads.common.MobileAds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -78,6 +80,9 @@ private val GridLine = Color(0xFFDCE7E3)
 private val Coral = Color(0xFFED9273)
 
 class MainActivity : ComponentActivity() {
+    private var adsReady by mutableStateOf(false)
+    private var adsInitializationError by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(247, 245, 238)
@@ -85,7 +90,15 @@ class MainActivity : ComponentActivity() {
         window.decorView.systemUiVisibility =
             window.decorView.systemUiVisibility or android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
                 android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        setContent { SudokuApp() }
+        setContent { SudokuApp(adsReady, adsInitializationError) }
+        try {
+            MobileAds.initialize(applicationContext) {
+                runOnUiThread { adsReady = true }
+            }
+        } catch (error: Exception) {
+            Log.e("YandexAds", "Failed to initialize Yandex Mobile Ads", error)
+            adsInitializationError = error.localizedMessage ?: error.javaClass.simpleName
+        }
     }
 }
 
@@ -212,10 +225,12 @@ private object SudokuEngine {
 }
 
 @Composable
-private fun SudokuApp() {
+private fun SudokuApp(adsReady: Boolean, adsInitializationError: String?) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
-    val interstitialController = remember(activity) { activity?.let { YandexInterstitialController(it) } }
+    val interstitialController = remember(activity, adsReady) {
+        if (adsReady) activity?.let { YandexInterstitialController(it) } else null
+    }
     val preferences = remember { context.getSharedPreferences("littlelogic-sudoku", 0) }
     var language by remember { mutableStateOf(preferences.getString("language", "ru") ?: "ru") }
     var game by remember { mutableStateOf(loadGame(preferences) ?: createGame(1, "easy")) }
@@ -371,7 +386,14 @@ private fun SudokuApp() {
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 Surface(color = Color.White) {
-                    YandexBanner(Modifier.navigationBarsPadding())
+                    when {
+                        adsInitializationError != null -> Text(
+                            text = "Ошибка инициализации рекламы: $adsInitializationError",
+                            modifier = Modifier.navigationBarsPadding().padding(8.dp),
+                            color = Color.Red,
+                        )
+                        adsReady -> YandexBanner(Modifier.navigationBarsPadding())
+                    }
                 }
             },
         ) { padding ->

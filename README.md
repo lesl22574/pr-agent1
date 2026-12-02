@@ -33,3 +33,5 @@ YANDEX_INTERSTITIAL_AD_UNIT_ID=your-interstitial-placement-id
 ```
 
 The interstitial is shown only after a puzzle is solved and the player selects **Next level**. If no interstitial is ready, the next level opens immediately.
+
+The app initializes the Yandex Mobile Ads SDK before requesting ads. If banner loading fails, the error code, description, and placement ID are shown at the bottom of the screen and logged under `YandexAds` in Logcat. Initialization exceptions are displayed there as well.
