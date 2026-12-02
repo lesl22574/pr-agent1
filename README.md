@@ -27,6 +27,6 @@ The Android implementation is fully native and does not embed a WebView. Sudoku 
 
 The app uses Yandex Mobile Ads SDK 5.0.0 and demo placements `R-M-DEMO-320x50` and `R-M-DEMO-interstitial`. Before publishing, replace the placement IDs in `app/src/main/java/com/littlelogic/sudoku/ads/AdsConfig.kt` with IDs from your Yandex Advertising Network account.
 
-The interstitial is requested at the transition after a puzzle is solved. If it is unavailable, the game continues without it.
+The interstitial is requested at the transition after a puzzle is solved. If it is unavailable, the game continues without it. To enable an optional interstitial at a fresh app launch, set `SHOW_INTERSTITIAL_ON_START` to `true` in `AdsConfig.kt` (it is disabled by default). It is skipped if loading takes more than five seconds or the player has already touched the screen.
 
 The app initializes the Yandex Mobile Ads SDK before requesting ads. If banner loading fails, the error code, description, and placement ID are shown at the bottom of the screen and logged under `YandexAds` in Logcat. Initialization exceptions are displayed there as well.

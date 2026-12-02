@@ -8,6 +8,8 @@ package com.littlelogic.sudoku.ads
  * in the Yandex Advertising Network partner interface.
  */
 object AdsConfig {
+    // Set to true to allow one interstitial on a fresh app launch.
+    const val SHOW_INTERSTITIAL_ON_START = false
     const val BANNER_AD_UNIT_ID = "R-M-DEMO-320x50"
     const val INTERSTITIAL_AD_UNIT_ID = "R-M-DEMO-interstitial"
 }

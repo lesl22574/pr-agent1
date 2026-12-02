@@ -7,6 +7,8 @@ import com.yandex.mobile.ads.common.AdRequestError
 import com.yandex.mobile.ads.common.ImpressionData
 import com.yandex.mobile.ads.interstitial.InterstitialAd
 import com.yandex.mobile.ads.interstitial.InterstitialAdEventListener
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 private const val TAG = "YandexAds"
 
@@ -14,12 +16,14 @@ private const val TAG = "YandexAds"
  * Owns the interstitial ad of the screen (Yandex Mobile Ads SDK 5.x API):
  *  - preloads one ad after SDK initialization;
  *  - shows it exactly once at the pause between a solved level and the next one;
- *  - never shows it during gameplay, on a new game, or after a loss;
+ *  - optionally shows one on a fresh app launch;
  *  - continues the game when an ad is unavailable.
  */
 class AdsController(private val activity: Activity) {
     private var interstitialAd: InterstitialAd? = null
     private var isReady = false
+    private val _adReady = MutableStateFlow(false)
+    val adReady = _adReady.asStateFlow()
     private var isShowing = false
     private var released = false
     private var pendingFinish: (() -> Unit)? = null
@@ -32,6 +36,7 @@ class AdsController(private val activity: Activity) {
             override fun onAdLoaded() {
                 if (interstitialAd === ad) {
                     isReady = true
+                    _adReady.value = true
                     Log.d(TAG, "interstitial loaded")
                 }
             }
@@ -42,6 +47,7 @@ class AdsController(private val activity: Activity) {
                 if (interstitialAd === ad) {
                     interstitialAd = null
                     isReady = false
+                    _adReady.value = false
                     ad.destroy()
                 }
             }
@@ -69,12 +75,15 @@ class AdsController(private val activity: Activity) {
     /** Shows the ad at a level transition and always calls [onFinished] once. */
     fun showBetweenLevels(onFinished: () -> Unit) {
         val ad = interstitialAd
-        if (ad == null || !isReady) {
+        if (released || ad == null || !isReady || isShowing) {
             onFinished()
             preload()
             return
         }
         pendingFinish = onFinished
+        isReady = false
+        _adReady.value = false
+        isShowing = true
         runCatching { ad.show() }
             .onFailure { throwable ->
                 Log.d(TAG, "interstitial show skipped", throwable)
@@ -87,6 +96,7 @@ class AdsController(private val activity: Activity) {
         pendingFinish = null
         isShowing = false
         isReady = false
+        _adReady.value = false
         val ad = interstitialAd
         interstitialAd = null
         runCatching { ad?.destroy() }
@@ -99,6 +109,7 @@ class AdsController(private val activity: Activity) {
         pendingFinish = null
         isShowing = false
         isReady = false
+        _adReady.value = false
         runCatching { interstitialAd?.destroy() }
         interstitialAd = null
     }
