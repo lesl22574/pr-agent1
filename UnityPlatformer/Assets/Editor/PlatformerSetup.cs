@@ -24,6 +24,9 @@ public static class PlatformerSetup
         AssetDatabase.ImportAsset(Root + "/White.png", ImportAssetOptions.ForceUpdate);
         var importer = (TextureImporter)AssetImporter.GetAtPath(Root + "/White.png");
         importer.textureType = TextureImporterType.Sprite;
+        // The texture is one pixel wide; make that pixel one world unit so
+        // sprites match the unit-sized colliders and platform transforms.
+        importer.spritePixelsPerUnit = 1f;
         importer.filterMode = FilterMode.Point;
         importer.SaveAndReimport();
         var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Root + "/White.png");
