@@ -31,6 +31,9 @@ public static class PlatformerSetup
         importer.SaveAndReimport();
         var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Root + "/White.png");
 
+        var forestBackground = ImportArt("Assets/Art/forest_background.png");
+        var forestPlatform = ImportArt("Assets/Art/forest_platform.png");
+
         var player = MakeRect("Player", sprite, new Color(.22f, .65f, 1f), new Vector2(0, 0), new Vector2(.8f, 1f));
         player.AddComponent<BoxCollider2D>();
         var rb = player.AddComponent<Rigidbody2D>();
@@ -40,7 +43,12 @@ public static class PlatformerSetup
         controller.groundLayers = 1 << 0;
         PrefabUtility.SaveAsPrefabAsset(player, Root + "/Prefabs/Player.prefab");
 
-        var ground = MakeRect("Platform", sprite, new Color(.24f, .7f, .4f), Vector2.zero, Vector2.one);
+        var ground = new GameObject("Platform");
+        var platformVisual = new GameObject("Visual");
+        platformVisual.transform.SetParent(ground.transform, false);
+        var platformRenderer = platformVisual.AddComponent<SpriteRenderer>();
+        platformRenderer.sprite = forestPlatform;
+        platformVisual.transform.localScale = new Vector3(1f / forestPlatform.bounds.size.x, 1f / forestPlatform.bounds.size.y, 1f);
         ground.AddComponent<BoxCollider2D>();
         var groundPrefab = PrefabUtility.SaveAsPrefabAsset(ground, Root + "/Prefabs/Platform.prefab");
         Object.DestroyImmediate(ground);
@@ -66,10 +74,30 @@ public static class PlatformerSetup
         cameraObject.AddComponent<CameraFollow>().target = player.transform;
         cameraObject.transform.position = new Vector3(0, 1.5f, -10);
 
+        // Background is attached to the camera so it covers the whole level.
+        var background = new GameObject("Forest background");
+        background.transform.SetParent(cameraObject.transform, false);
+        background.transform.localPosition = new Vector3(0, 0, 15);
+        var backgroundRenderer = background.AddComponent<SpriteRenderer>();
+        backgroundRenderer.sprite = forestBackground;
+        backgroundRenderer.sortingOrder = -10;
+        background.transform.localScale = new Vector3(30f / forestBackground.bounds.size.x, 17f / forestBackground.bounds.size.y, 1f);
+
         EditorSceneManager.SaveScene(scene, Root + "/Demo.unity");
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Root + "/Demo.unity", true) };
         AssetDatabase.SaveAssets();
         Debug.Log("Platformer demo created at " + Root + "/Demo.unity");
+    }
+
+    static Sprite ImportArt(string path)
+    {
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        importer.textureType = TextureImporterType.Sprite;
+        importer.spriteImportMode = SpriteImportMode.Single;
+        importer.filterMode = FilterMode.Point;
+        importer.textureCompression = TextureImporterCompression.Uncompressed;
+        importer.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
     }
 
     static void EnsureFolder(string path)
