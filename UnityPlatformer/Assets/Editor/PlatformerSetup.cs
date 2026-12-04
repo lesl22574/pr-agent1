@@ -1,0 +1,98 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public static class PlatformerSetup
+{
+    const string Root = "Assets/PlatformerGenerated";
+
+    [MenuItem("Tools/Platformer/Generate demo")]
+    public static void Generate()
+    {
+        if (AssetDatabase.IsValidFolder(Root) && !EditorUtility.DisplayDialog("Regenerate demo?", "This overwrites the generated scene and prefabs in " + Root + ".", "Generate", "Cancel")) return;
+        EnsureFolder(Root);
+        EnsureFolder(Root + "/Prefabs");
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+        // A generated white sprite allows all visuals to remain self-contained.
+        var texture = new Texture2D(1, 1);
+        texture.SetPixel(0, 0, Color.white);
+        texture.Apply();
+        System.IO.File.WriteAllBytes(Root + "/White.png", texture.EncodeToPNG());
+        Object.DestroyImmediate(texture);
+        AssetDatabase.ImportAsset(Root + "/White.png", ImportAssetOptions.ForceUpdate);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(Root + "/White.png");
+        importer.textureType = TextureImporterType.Sprite;
+        importer.filterMode = FilterMode.Point;
+        importer.SaveAndReimport();
+        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Root + "/White.png");
+
+        var player = MakeRect("Player", sprite, new Color(.22f, .65f, 1f), new Vector2(0, 0), new Vector2(.8f, 1f));
+        player.AddComponent<BoxCollider2D>();
+        var rb = player.AddComponent<Rigidbody2D>();
+        rb.freezeRotation = true;
+        rb.gravityScale = 3f;
+        var controller = player.AddComponent<PlayerController>();
+        controller.groundLayers = 1 << 0;
+        PrefabUtility.SaveAsPrefabAsset(player, Root + "/Prefabs/Player.prefab");
+
+        var ground = MakeRect("Platform", sprite, new Color(.24f, .7f, .4f), Vector2.zero, Vector2.one);
+        ground.AddComponent<BoxCollider2D>();
+        var groundPrefab = PrefabUtility.SaveAsPrefabAsset(ground, Root + "/Prefabs/Platform.prefab");
+        Object.DestroyImmediate(ground);
+        PlacePlatform(groundPrefab, new Vector2(0, -1.5f), new Vector2(9, 1));
+        PlacePlatform(groundPrefab, new Vector2(7, -0.5f), new Vector2(3, 1));
+        PlacePlatform(groundPrefab, new Vector2(11, 0.5f), new Vector2(3, 1));
+        PlacePlatform(groundPrefab, new Vector2(15, 1.5f), new Vector2(3, 1));
+        PlacePlatform(groundPrefab, new Vector2(20, 1), new Vector2(5, 1));
+
+        var goal = MakeRect("Goal", sprite, new Color(1f, .8f, .15f), new Vector2(21, 2.5f), new Vector2(.8f, 2f));
+        goal.tag = "Finish";
+        goal.AddComponent<BoxCollider2D>().isTrigger = true;
+        PrefabUtility.SaveAsPrefabAsset(goal, Root + "/Prefabs/Goal.prefab");
+
+        var cameraObject = new GameObject("Main Camera");
+        cameraObject.tag = "MainCamera";
+        var camera = cameraObject.AddComponent<Camera>();
+        camera.orthographic = true;
+        camera.orthographicSize = 5f;
+        camera.backgroundColor = new Color(.12f, .16f, .24f);
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        cameraObject.AddComponent<AudioListener>();
+        cameraObject.AddComponent<CameraFollow>().target = player.transform;
+        cameraObject.transform.position = new Vector3(0, 1.5f, -10);
+
+        EditorSceneManager.SaveScene(scene, Root + "/Demo.unity");
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Root + "/Demo.unity", true) };
+        AssetDatabase.SaveAssets();
+        Debug.Log("Platformer demo created at " + Root + "/Demo.unity");
+    }
+
+    static void EnsureFolder(string path)
+    {
+        if (!AssetDatabase.IsValidFolder(path))
+        {
+            var parent = System.IO.Path.GetDirectoryName(path).Replace('\\', '/');
+            AssetDatabase.CreateFolder(parent, System.IO.Path.GetFileName(path));
+        }
+    }
+
+    static GameObject MakeRect(string name, Sprite sprite, Color color, Vector2 position, Vector2 scale)
+    {
+        var go = new GameObject(name);
+        go.transform.position = position;
+        go.transform.localScale = scale;
+        var renderer = go.AddComponent<SpriteRenderer>();
+        renderer.sprite = sprite;
+        renderer.color = color;
+        return go;
+    }
+
+    static void PlacePlatform(GameObject prefab, Vector2 position, Vector2 scale)
+    {
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        go.transform.position = position;
+        go.transform.localScale = scale;
+    }
+}
