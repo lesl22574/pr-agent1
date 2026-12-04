@@ -33,6 +33,7 @@ public static class PlatformerSetup
 
         var forestBackground = ImportArt("Assets/Art/forest_background.png");
         var forestPlatform = ImportArt("Assets/Art/forest_platform.png");
+        var forestForeground = ImportArt("Assets/Art/forest_foreground.png");
 
         var player = MakeRect("Player", sprite, new Color(.22f, .65f, 1f), new Vector2(0, 0), new Vector2(.8f, 1f));
         player.AddComponent<BoxCollider2D>();
@@ -74,19 +75,27 @@ public static class PlatformerSetup
         cameraObject.AddComponent<CameraFollow>().target = player.transform;
         cameraObject.transform.position = new Vector3(0, 1.5f, -10);
 
-        // Background is attached to the camera so it covers the whole level.
-        var background = new GameObject("Forest background");
-        background.transform.SetParent(cameraObject.transform, false);
-        background.transform.localPosition = new Vector3(0, 0, 15);
-        var backgroundRenderer = background.AddComponent<SpriteRenderer>();
-        backgroundRenderer.sprite = forestBackground;
-        backgroundRenderer.sortingOrder = -10;
-        background.transform.localScale = new Vector3(30f / forestBackground.bounds.size.x, 17f / forestBackground.bounds.size.y, 1f);
+        // Large layers move at different speeds, with enough overscan for the demo level.
+        CreateParallaxLayer("Distant forest", forestBackground, cameraObject.transform, -10, 45f, 17f, 0.08f);
+        CreateParallaxLayer("Near forest", forestForeground, cameraObject.transform, -9, 40f, 17f, 0.3f);
 
         EditorSceneManager.SaveScene(scene, Root + "/Demo.unity");
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Root + "/Demo.unity", true) };
         AssetDatabase.SaveAssets();
         Debug.Log("Platformer demo created at " + Root + "/Demo.unity");
+    }
+
+    static void CreateParallaxLayer(string name, Sprite sprite, Transform cameraTarget, int order, float width, float height, float depth)
+    {
+        var layer = new GameObject(name);
+        layer.transform.position = new Vector3(0, 1.5f, 5f);
+        layer.transform.localScale = new Vector3(width / sprite.bounds.size.x, height / sprite.bounds.size.y, 1f);
+        var renderer = layer.AddComponent<SpriteRenderer>();
+        renderer.sprite = sprite;
+        renderer.sortingOrder = order;
+        var parallax = layer.AddComponent<ParallaxLayer>();
+        parallax.cameraTarget = cameraTarget;
+        parallax.depth = depth;
     }
 
     static Sprite ImportArt(string path)
