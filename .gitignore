@@ -1,0 +1,6 @@
+# Android local configuration and generated output
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.idea/
+*.iml
