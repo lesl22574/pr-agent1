@@ -13,10 +13,16 @@
     // Время
     dayLength: 90,
     // секунд на один марсианский день (полный цикл солнца)
-    waterRegen: 0.9,
-    // воды в секунду
     startCredits: 120,
-    startWater: 60,
+    startWater: 35,
+    startEnergy: 42,
+    energyCapacity: 100,
+    solarDayOutput: 1.35,
+    solarNightOutput: 0.08,
+    extractorWaterRate: 0.28,
+    extractorEnergyUse: 0.12,
+    greenhouseEnergyUse: 0.11,
+    buildingCosts: { greenhouse: 24, solar: 48, extractor: 38 },
     // Камера
     cameraStart: [19, 15, 19],
     cameraTarget: [0, 1, 0],
@@ -300,53 +306,6 @@
     mesh.receiveShadow = true;
     return mesh;
   }
-  function createGreenhouse() {
-    const g = new THREE3.Group();
-    const R = 13.5;
-    const dome = new THREE3.Mesh(
-      new THREE3.SphereGeometry(R, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-      new THREE3.MeshPhysicalMaterial({
-        color: COLORS.dome,
-        transparent: true,
-        opacity: 0.12,
-        roughness: 0.18,
-        metalness: 0,
-        side: THREE3.FrontSide,
-        depthWrite: false
-      })
-    );
-    dome.position.y = 0.1;
-    g.add(dome);
-    const ribMat = metalDark();
-    for (let i = 0; i < 8; i++) {
-      const a = (i + 0.5) / 8 * Math.PI * 2;
-      const rib = new THREE3.Mesh(new THREE3.TorusGeometry(R, 0.09, 6, 24, Math.PI / 2), ribMat);
-      rib.rotation.y = a;
-      rib.rotation.z = 0;
-      rib.position.y = 0.1;
-      rib.rotation.set(0, a, Math.PI / 2);
-      g.add(rib);
-    }
-    const base = shadowed(new THREE3.Mesh(new THREE3.TorusGeometry(R, 0.28, 8, 40), metalDark()));
-    base.rotation.x = Math.PI / 2;
-    base.position.y = 0.18;
-    g.add(base);
-    const skirt = shadowed(new THREE3.Mesh(new THREE3.CylinderGeometry(R + 0.15, R + 0.35, 0.35, 40, 1, true), metalDark()));
-    skirt.position.y = 0.17;
-    g.add(skirt);
-    const beacon = new THREE3.Mesh(
-      new THREE3.SphereGeometry(0.32, 10, 10),
-      new THREE3.MeshStandardMaterial({ color: 16733491, emissive: 16720384, emissiveIntensity: 2 })
-    );
-    beacon.position.y = R + 0.5;
-    beacon.name = "beacon";
-    g.add(beacon);
-    const mast = shadowed(new THREE3.Mesh(new THREE3.CylinderGeometry(0.08, 0.08, 1.2, 6), metalDark()));
-    mast.position.y = R - 0.2;
-    g.add(mast);
-    g.name = "greenhouse";
-    return g;
-  }
   function createHabitat() {
     const g = new THREE3.Group();
     const body = shadowed(new THREE3.Mesh(new THREE3.CylinderGeometry(1.6, 1.6, 5.2, 12), white()));
@@ -379,19 +338,35 @@
   function createSolarPanels() {
     const g = new THREE3.Group();
     const panelMat = new THREE3.MeshStandardMaterial({ color: COLORS.solar, roughness: 0.25, metalness: 0.6, flatShading: true });
-    for (let i = 0; i < 3; i++) {
-      const p = new THREE3.Group();
-      const panel = shadowed(new THREE3.Mesh(new THREE3.BoxGeometry(3.4, 0.12, 2), panelMat));
-      panel.rotation.x = -0.5;
-      panel.position.y = 1.1;
-      p.add(panel);
-      const pole = shadowed(new THREE3.Mesh(new THREE3.CylinderGeometry(0.09, 0.09, 1.1, 6), metalDark()));
-      pole.position.y = 0.55;
-      p.add(pole);
-      p.position.set(i * 4 - 4, 0, 0);
-      g.add(p);
-    }
-    g.name = "solar";
+    const panel = shadowed(new THREE3.Mesh(new THREE3.BoxGeometry(3.4, 0.12, 2), panelMat));
+    panel.rotation.x = -0.5;
+    panel.position.y = 1.1;
+    g.add(panel);
+    const pole = shadowed(new THREE3.Mesh(new THREE3.CylinderGeometry(0.09, 0.09, 1.1, 6), metalDark()));
+    pole.position.y = 0.55;
+    g.add(pole);
+    const leg = shadowed(new THREE3.Mesh(new THREE3.BoxGeometry(2.7, 0.1, 0.12), metalDark()));
+    leg.position.y = 0.1;
+    g.add(leg);
+    g.name = "solar-panel";
+    return g;
+  }
+  function createWaterExtractor() {
+    const g = new THREE3.Group();
+    const tank = shadowed(new THREE3.Mesh(new THREE3.CylinderGeometry(0.65, 0.8, 1.45, 8), white()));
+    tank.position.y = 0.85;
+    g.add(tank);
+    const top = shadowed(new THREE3.Mesh(new THREE3.CylinderGeometry(0.5, 0.65, 0.2, 8), orange()));
+    top.position.y = 1.67;
+    g.add(top);
+    const pipe = shadowed(new THREE3.Mesh(new THREE3.CylinderGeometry(0.12, 0.12, 1.1, 6), metalDark()));
+    pipe.rotation.z = Math.PI / 2;
+    pipe.position.set(0.8, 0.55, 0);
+    g.add(pipe);
+    const indicator = new THREE3.Mesh(new THREE3.SphereGeometry(0.13, 8, 6), new THREE3.MeshStandardMaterial({ color: 6219729, emissive: 2276256, emissiveIntensity: 1.3 }));
+    indicator.position.set(0, 1.1, 0.72);
+    g.add(indicator);
+    g.name = "water-extractor";
     return g;
   }
   function createAntenna() {
@@ -527,6 +502,8 @@
       this.state = "empty";
       this.cropId = null;
       this.progress = 0;
+      this.hasGreenhouse = false;
+      this.greenhouseGroup = null;
       this.group = new THREE4.Group();
       this.group.position.set(x, 0, z);
       this.soil = new THREE4.Mesh(new THREE4.BoxGeometry(size, 0.32, size), soilMat);
@@ -562,6 +539,42 @@
       this.readyMark.visible = false;
       this.group.add(this.readyMark);
       this.cropGroup = null;
+    }
+    buildGreenhouse() {
+      if (this.hasGreenhouse) return false;
+      this.hasGreenhouse = true;
+      const shell = new THREE4.Group();
+      const domeMat = new THREE4.MeshPhysicalMaterial({
+        color: 11135231,
+        transparent: true,
+        opacity: 0.18,
+        roughness: 0.2,
+        metalness: 0,
+        side: THREE4.DoubleSide,
+        depthWrite: false
+      });
+      const radius = this.size * 0.66;
+      const dome = new THREE4.Mesh(new THREE4.SphereGeometry(radius, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
+      dome.position.y = 0.3;
+      shell.add(dome);
+      const ring = new THREE4.Mesh(
+        new THREE4.TorusGeometry(radius, 0.045, 5, 20),
+        new THREE4.MeshStandardMaterial({ color: 10279658, metalness: 0.35, roughness: 0.35 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.34;
+      shell.add(ring);
+      const ribMat = new THREE4.MeshStandardMaterial({ color: 10279658, metalness: 0.25, roughness: 0.4 });
+      for (let i = 0; i < 4; i++) {
+        const rib = new THREE4.Mesh(new THREE4.TorusGeometry(radius, 0.025, 4, 16, Math.PI), ribMat);
+        rib.rotation.set(0, i * Math.PI / 4, 0);
+        rib.position.y = 0.3;
+        shell.add(rib);
+      }
+      shell.name = `greenhouse-${this.index}`;
+      this.greenhouseGroup = shell;
+      this.group.add(shell);
+      return true;
     }
     plant(cropId) {
       this.cropId = cropId;
@@ -641,7 +654,7 @@
       this.highlight.material.opacity = on ? 0.45 : 0;
     }
     describe() {
-      if (this.state === "empty") return "\u041F\u0443\u0441\u0442\u0430\u044F \u0433\u0440\u044F\u0434\u043A\u0430 \u2014 \u043A\u043B\u0438\u043A\u043D\u0438\u0442\u0435, \u0447\u0442\u043E\u0431\u044B \u043F\u043E\u0441\u0430\u0434\u0438\u0442\u044C";
+      if (this.state === "empty") return this.hasGreenhouse ? "\u0422\u0435\u043F\u043B\u0438\u0446\u0430 \u0433\u043E\u0442\u043E\u0432\u0430 \u2014 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u043A\u0443\u043B\u044C\u0442\u0443\u0440\u0443 \u0438 \u043A\u043B\u0438\u043A\u043D\u0438\u0442\u0435, \u0447\u0442\u043E\u0431\u044B \u043F\u043E\u0441\u0430\u0434\u0438\u0442\u044C" : "\u041D\u0430 \u044F\u0447\u0435\u0439\u043A\u0435 \u043D\u0435\u0442 \u0442\u0435\u043F\u043B\u0438\u0446\u044B \u2014 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \xAB\u0422\u0435\u043F\u043B\u0438\u0446\u0430\xBB \u0438 \u043A\u043B\u0438\u043A\u043D\u0438\u0442\u0435 \u0441\u044E\u0434\u0430";
       const crop = CROPS[this.cropId];
       if (this.state === "growing") {
         const pct = Math.round(this.progress * 100);
@@ -685,6 +698,7 @@
       this.el = {
         credits: document.getElementById("res-credits"),
         water: document.getElementById("res-water"),
+        energy: document.getElementById("res-energy"),
         oxygen: document.getElementById("res-oxygen"),
         day: document.getElementById("res-day"),
         tooltip: document.getElementById("tooltip"),
@@ -732,13 +746,41 @@
       this.el.help.addEventListener("click", (e) => {
         if (e.target === this.el.help) this.el.help.classList.add("hidden");
       });
+      document.querySelectorAll(".build-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const building = btn.dataset.build;
+          if (building === "greenhouse") {
+            this.game.buildMode = this.game.buildMode === building ? null : building;
+            this.toast(this.game.buildMode ? "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u044F\u0447\u0435\u0439\u043A\u0443 \u0434\u043B\u044F \u043D\u043E\u0432\u043E\u0439 \u0442\u0435\u043F\u043B\u0438\u0446\u044B" : "\u0421\u0442\u0440\u043E\u0438\u0442\u0435\u043B\u044C\u0441\u0442\u0432\u043E \u043E\u0442\u043C\u0435\u043D\u0435\u043D\u043E");
+            this.refresh();
+          } else {
+            this.game.purchase(building);
+          }
+        });
+      });
     }
     refresh() {
       const g = this.game;
       this.el.credits.textContent = Math.floor(g.credits);
       this.el.water.textContent = Math.floor(g.water);
+      this.el.energy.textContent = `${Math.floor(g.energy)}/${CONFIG.energyCapacity}`;
       this.el.oxygen.textContent = Math.floor(g.oxygen);
       this.el.day.textContent = `\u0414\u0435\u043D\u044C ${g.day}`;
+      const costs = CONFIG.buildingCosts;
+      const solarCost = Math.round(costs.solar * (1 + g.solarCount * 0.45));
+      const extractorCost = Math.round(costs.extractor * (1 + g.extractorCount * 0.45));
+      document.querySelectorAll(".build-btn").forEach((btn) => {
+        const kind = btn.dataset.build;
+        const cost = kind === "greenhouse" ? costs.greenhouse : kind === "solar" ? solarCost : extractorCost;
+        const label = btn.querySelector("b");
+        if (label) label.textContent = `${cost} \u{1FA99}`;
+        btn.classList.toggle("selected", g.buildMode === kind);
+        btn.classList.toggle("disabled", g.credits < cost);
+      });
+      const sunlight = CONFIG.solarNightOutput + (CONFIG.solarDayOutput - CONFIG.solarNightOutput) * g.daylight;
+      const greenhouses = g.farm.plots.filter((plot) => plot.hasGreenhouse).length;
+      const hint = document.getElementById("economy-hint");
+      hint.innerHTML = `\u2600 ${g.solarCount} \u043F\u0430\u043D. \xB7 \u0432\u044B\u0440\u0430\u0431\u043E\u0442\u043A\u0430 ${sunlight.toFixed(1)} \u26A1/\u0441<br>\u{1F4A7} ${g.extractorCount} \u0434\u043E\u0431\u044B\u0442. \xB7 ${greenhouses} \u0442\u0435\u043F\u043B\u0438\u0446 \xB7 \u043D\u043E\u0447\u044C\u044E \u0440\u043E\u0441\u0442 \u043C\u0435\u0434\u043B\u0435\u043D\u043D\u0435\u0435`;
       this.el.cards.querySelectorAll(".crop-card").forEach((card) => {
         const crop = CROPS[card.dataset.crop];
         card.classList.toggle("disabled", g.credits < crop.cost || g.water < crop.water);
@@ -829,15 +871,14 @@
       this.scene.add(createTerrain());
       this.scene.add(createFarmPad());
       this.scene.add(createRocks());
-      this.scene.add(createGreenhouse());
       const habitat = createHabitat();
       habitat.position.set(-19, 0, -8);
       habitat.rotation.y = 0.6;
       this.scene.add(habitat);
-      const solar = createSolarPanels();
-      solar.position.set(16, 0, -14);
-      solar.rotation.y = -0.4;
-      this.scene.add(solar);
+      this.solarUnits = [];
+      this.extractorUnits = [];
+      this.addSolarUnit();
+      this.addExtractorUnit();
       const antenna = createAntenna();
       antenna.position.set(14, 0, 10);
       this.scene.add(antenna);
@@ -860,7 +901,12 @@
       this.renderer.setEffects([this.bloom]);
       this.credits = CONFIG.startCredits;
       this.water = CONFIG.startWater;
+      this.energy = CONFIG.startEnergy;
       this.oxygen = 0;
+      this.solarCount = 1;
+      this.extractorCount = 1;
+      this.buildMode = null;
+      this.daylight = 0.5;
       this.day = 1;
       this.timeOfDay = 0.28;
       this.speed = 1;
@@ -875,6 +921,53 @@
       this.clock.connect(document);
       this.elapsed = 0;
       this.renderer.setAnimationLoop(() => this.tick());
+    }
+    addSolarUnit() {
+      const unit = createSolarPanels();
+      const i = this.solarUnits.length;
+      const positions = [[13, -8], [19, -8], [20, -17], [10, -18], [25, -13]];
+      const [x, z] = positions[i] || [16 + i % 3 * 4, -14 - Math.floor(i / 3) * 4];
+      unit.position.set(x, 0, z);
+      unit.rotation.y = -0.4;
+      this.solarUnits.push(unit);
+      this.scene.add(unit);
+    }
+    addExtractorUnit() {
+      const unit = createWaterExtractor();
+      const i = this.extractorUnits.length;
+      unit.position.set(-15 - i % 3 * 2.2, 0, 10 + Math.floor(i / 3) * 2.4);
+      unit.rotation.y = i * 0.45;
+      this.extractorUnits.push(unit);
+      this.scene.add(unit);
+    }
+    purchase(building, plot = null) {
+      const base = CONFIG.buildingCosts[building];
+      const count = building === "solar" ? this.solarCount : building === "extractor" ? this.extractorCount : 0;
+      const cost = Math.round(base * (building === "greenhouse" ? 1 : 1 + count * 0.45));
+      if (building === "greenhouse" && (!plot || plot.hasGreenhouse)) {
+        this.hud.toast(plot?.hasGreenhouse ? "\u041D\u0430 \u044D\u0442\u043E\u0439 \u044F\u0447\u0435\u0439\u043A\u0435 \u0443\u0436\u0435 \u0435\u0441\u0442\u044C \u0442\u0435\u043F\u043B\u0438\u0446\u0430" : "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0441\u0432\u043E\u0431\u043E\u0434\u043D\u0443\u044E \u044F\u0447\u0435\u0439\u043A\u0443", "bad");
+        return false;
+      }
+      if (this.credits < cost) {
+        this.hud.toast(`\u041D\u0443\u0436\u043D\u043E \u0435\u0449\u0451 ${cost - this.credits} \u{1FA99}`, "bad");
+        return false;
+      }
+      this.credits -= cost;
+      if (building === "greenhouse") {
+        plot.buildGreenhouse();
+        this.hud.toast(`\u0422\u0435\u043F\u043B\u0438\u0446\u0430 \u043F\u043E\u0441\u0442\u0440\u043E\u0435\u043D\u0430 \xB7 \u0440\u0430\u0441\u0445\u043E\u0434 ${CONFIG.greenhouseEnergyUse.toFixed(2)} \u26A1/\u0441`, "good");
+        this.buildMode = null;
+      } else if (building === "solar") {
+        this.solarCount++;
+        this.addSolarUnit();
+        this.hud.toast("\u0421\u043E\u043B\u043D\u0435\u0447\u043D\u0430\u044F \u043F\u0430\u043D\u0435\u043B\u044C \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u0430 \u2600\uFE0F", "good");
+      } else {
+        this.extractorCount++;
+        this.addExtractorUnit();
+        this.hud.toast("\u0414\u043E\u0431\u044B\u0442\u0447\u0438\u043A \u0432\u043E\u0434\u044B \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D \u{1F4A7}", "good");
+      }
+      this.hud.refresh();
+      return true;
     }
     resize() {
       const w = innerWidth, h = innerHeight;
@@ -912,11 +1005,19 @@
       this.pointer.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
       const plot = this.pickPlot();
       if (!plot) return;
+      if (this.buildMode === "greenhouse") {
+        this.purchase("greenhouse", plot);
+        return;
+      }
       if (plot.state === "ready") this.harvest(plot);
       else if (plot.state === "empty") this.plant(plot);
       else this.hud.toast(`${CROPS[plot.cropId].emoji} \u0420\u0430\u0441\u0442\u0451\u0442\u2026 ${Math.round(plot.progress * 100)}%`);
     }
     plant(plot) {
+      if (!plot.hasGreenhouse) {
+        this.hud.toast("\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u043F\u043E\u0441\u0442\u0440\u043E\u0439\u0442\u0435 \u0442\u0435\u043F\u043B\u0438\u0446\u0443 \u043D\u0430 \u044D\u0442\u043E\u0439 \u044F\u0447\u0435\u0439\u043A\u0435 \u25C9", "bad");
+        return;
+      }
       const crop = CROPS[this.selectedCrop];
       if (this.credits < crop.cost) {
         this.hud.toast("\u041D\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u043A\u0440\u0435\u0434\u0438\u0442\u043E\u0432 \u{1FA99}", "bad");
@@ -956,14 +1057,28 @@
         const ang = this.timeOfDay * Math.PI * 2 - Math.PI / 2;
         const sunDir = new THREE5.Vector3(Math.cos(ang), Math.sin(ang), 0.35).normalize();
         const day = this.sky.update(this.timeOfDay, sunDir);
+        this.daylight = day;
         this.sunLight.position.copy(sunDir).multiplyScalar(70);
         this.sunLight.intensity = CONFIG.sunIntensity * (0.12 + day * 0.95);
         this.sunLight.color.setHSL(0.09, 0.55, 0.55 + day * 0.2);
         this.hemi.intensity = CONFIG.hemiIntensity * (0.42 + day * 0.85);
         this.ambient.intensity = 0.3 + day * 0.22;
         this.lamps.userData.bulbMat.emissiveIntensity = (1 - day) * 2.4;
-        this.water = Math.min(100, this.water + CONFIG.waterRegen * sdt);
-        this.farm.update(sdt, 1);
+        const solarOutput = this.solarCount * (CONFIG.solarNightOutput + (CONFIG.solarDayOutput - CONFIG.solarNightOutput) * day);
+        const greenhouseCount = this.farm.plots.filter((plot) => plot.hasGreenhouse).length;
+        const energyDemand = this.extractorCount * CONFIG.extractorEnergyUse + greenhouseCount * CONFIG.greenhouseEnergyUse;
+        const available = this.energy + solarOutput * sdt;
+        const required = energyDemand * sdt;
+        const powerFactor = required > 0 ? Math.min(1, available / required) : 1;
+        const usedEnergy = energyDemand * powerFactor * sdt;
+        this.energy = THREE5.MathUtils.clamp(
+          this.energy + solarOutput * sdt - usedEnergy,
+          0,
+          CONFIG.energyCapacity
+        );
+        this.water = Math.min(100, this.water + this.extractorCount * CONFIG.extractorWaterRate * powerFactor * sdt);
+        const nightGrowth = 0.32 + day * 0.68;
+        this.farm.update(sdt, powerFactor * nightGrowth);
         updateDust(this.dust, this.elapsed);
         const fp = this.flag.geometry.attributes.position;
         for (let i = 0; i < fp.count; i++) {

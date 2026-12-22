@@ -6,8 +6,8 @@ import { CROPS } from '../data/crops.js';
 import { createTerrain, createFarmPad, createRocks } from '../world/terrain.js';
 import { Sky } from '../world/sky.js';
 import {
-  createGreenhouse, createHabitat, createSolarPanels, createAntenna,
-  createRover, createFlag, createLamps, createCrates, createDust, updateDust,
+  createHabitat, createSolarPanels, createAntenna,
+  createRover, createFlag, createLamps, createCrates, createDust, updateDust, createWaterExtractor,
 } from '../world/props.js';
 import { Farm } from '../world/farm.js';
 import { HUD } from '../ui/HUD.js';
@@ -58,9 +58,11 @@ export class Game {
     this.scene.add(createTerrain());
     this.scene.add(createFarmPad());
     this.scene.add(createRocks());
-    this.scene.add(createGreenhouse());
     const habitat = createHabitat(); habitat.position.set(-19, 0, -8); habitat.rotation.y = 0.6; this.scene.add(habitat);
-    const solar = createSolarPanels(); solar.position.set(16, 0, -14); solar.rotation.y = -0.4; this.scene.add(solar);
+    this.solarUnits = [];
+    this.extractorUnits = [];
+    this.addSolarUnit();
+    this.addExtractorUnit();
     const antenna = createAntenna(); antenna.position.set(14, 0, 10); this.scene.add(antenna);
     const rover = createRover(); rover.position.set(-11, 0, 13); rover.rotation.y = 1.2; this.scene.add(rover);
     this.rover = rover;
@@ -78,7 +80,12 @@ export class Game {
     // Состояние игры
     this.credits = CONFIG.startCredits;
     this.water = CONFIG.startWater;
+    this.energy = CONFIG.startEnergy;
     this.oxygen = 0;
+    this.solarCount = 1;
+    this.extractorCount = 1;
+    this.buildMode = null;
+    this.daylight = 0.5;
     this.day = 1;
     this.timeOfDay = 0.28; // 0..1, утро
     this.speed = 1;
@@ -95,6 +102,56 @@ export class Game {
     this.clock.connect(document);
     this.elapsed = 0;
     this.renderer.setAnimationLoop(() => this.tick());
+  }
+
+  addSolarUnit() {
+    const unit = createSolarPanels();
+    const i = this.solarUnits.length;
+    const positions = [[13, -8], [19, -8], [20, -17], [10, -18], [25, -13]];
+    const [x, z] = positions[i] || [16 + (i % 3) * 4, -14 - Math.floor(i / 3) * 4];
+    unit.position.set(x, 0, z);
+    unit.rotation.y = -0.4;
+    this.solarUnits.push(unit);
+    this.scene.add(unit);
+  }
+
+  addExtractorUnit() {
+    const unit = createWaterExtractor();
+    const i = this.extractorUnits.length;
+    unit.position.set(-15 - (i % 3) * 2.2, 0, 10 + Math.floor(i / 3) * 2.4);
+    unit.rotation.y = i * 0.45;
+    this.extractorUnits.push(unit);
+    this.scene.add(unit);
+  }
+
+  purchase(building, plot = null) {
+    const base = CONFIG.buildingCosts[building];
+    const count = building === 'solar' ? this.solarCount : building === 'extractor' ? this.extractorCount : 0;
+    const cost = Math.round(base * (building === 'greenhouse' ? 1 : 1 + count * 0.45));
+    if (building === 'greenhouse' && (!plot || plot.hasGreenhouse)) {
+      this.hud.toast(plot?.hasGreenhouse ? 'На этой ячейке уже есть теплица' : 'Выберите свободную ячейку', 'bad');
+      return false;
+    }
+    if (this.credits < cost) {
+      this.hud.toast(`Нужно ещё ${cost - this.credits} 🪙`, 'bad');
+      return false;
+    }
+    this.credits -= cost;
+    if (building === 'greenhouse') {
+      plot.buildGreenhouse();
+      this.hud.toast(`Теплица построена · расход ${CONFIG.greenhouseEnergyUse.toFixed(2)} ⚡/с`, 'good');
+      this.buildMode = null;
+    } else if (building === 'solar') {
+      this.solarCount++;
+      this.addSolarUnit();
+      this.hud.toast('Солнечная панель добавлена ☀️', 'good');
+    } else {
+      this.extractorCount++;
+      this.addExtractorUnit();
+      this.hud.toast('Добытчик воды установлен 💧', 'good');
+    }
+    this.hud.refresh();
+    return true;
   }
 
   resize() {
@@ -135,12 +192,20 @@ export class Game {
     this.pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     const plot = this.pickPlot();
     if (!plot) return;
+    if (this.buildMode === 'greenhouse') {
+      this.purchase('greenhouse', plot);
+      return;
+    }
     if (plot.state === 'ready') this.harvest(plot);
     else if (plot.state === 'empty') this.plant(plot);
     else this.hud.toast(`${CROPS[plot.cropId].emoji} Растёт… ${Math.round(plot.progress * 100)}%`);
   }
 
   plant(plot) {
+    if (!plot.hasGreenhouse) {
+      this.hud.toast('Сначала постройте теплицу на этой ячейке ◉', 'bad');
+      return;
+    }
     const crop = CROPS[this.selectedCrop];
     if (this.credits < crop.cost) { this.hud.toast('Не хватает кредитов 🪙', 'bad'); return; }
     if (this.water < crop.water) { this.hud.toast('Не хватает воды 💧', 'bad'); return; }
@@ -177,6 +242,7 @@ export class Game {
       const ang = this.timeOfDay * Math.PI * 2 - Math.PI / 2;
       const sunDir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0.35).normalize();
       const day = this.sky.update(this.timeOfDay, sunDir);
+      this.daylight = day;
 
       this.sunLight.position.copy(sunDir).multiplyScalar(70);
       this.sunLight.intensity = CONFIG.sunIntensity * (0.12 + day * 0.95);
@@ -185,11 +251,29 @@ export class Game {
       this.ambient.intensity = 0.3 + day * 0.22;
       this.lamps.userData.bulbMat.emissiveIntensity = (1 - day) * 2.4;
 
-      // Вода восстанавливается
-      this.water = Math.min(100, this.water + CONFIG.waterRegen * sdt);
+      // Энергия поступает от солнечных панелей; ночью выработка минимальна.
+      // Аккумулятор сглаживает вечерний провал, а при нехватке мощности
+      // добытчики и теплицы автоматически работают медленнее.
+      const solarOutput = this.solarCount * (
+        CONFIG.solarNightOutput + (CONFIG.solarDayOutput - CONFIG.solarNightOutput) * day
+      );
+      const greenhouseCount = this.farm.plots.filter((plot) => plot.hasGreenhouse).length;
+      const energyDemand = this.extractorCount * CONFIG.extractorEnergyUse
+        + greenhouseCount * CONFIG.greenhouseEnergyUse;
+      const available = this.energy + solarOutput * sdt;
+      const required = energyDemand * sdt;
+      const powerFactor = required > 0 ? Math.min(1, available / required) : 1;
+      const usedEnergy = energyDemand * powerFactor * sdt;
+      this.energy = THREE.MathUtils.clamp(
+        this.energy + solarOutput * sdt - usedEnergy, 0, CONFIG.energyCapacity
+      );
+      this.water = Math.min(100, this.water
+        + this.extractorCount * CONFIG.extractorWaterRate * powerFactor * sdt);
 
-      // Ферма и анимации
-      this.farm.update(sdt, 1);
+      // Каждая культура растёт внутри собственной теплицы. Ночью солнечная
+      // выработка падает — даже с запасом аккумулятора темп роста ниже.
+      const nightGrowth = 0.32 + day * 0.68;
+      this.farm.update(sdt, powerFactor * nightGrowth);
       updateDust(this.dust, this.elapsed);
 
       // Флаг развевается

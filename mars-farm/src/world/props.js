@@ -98,19 +98,36 @@ export function createHabitat() {
 export function createSolarPanels() {
   const g = new THREE.Group();
   const panelMat = new THREE.MeshStandardMaterial({ color: COLORS.solar, roughness: 0.25, metalness: 0.6, flatShading: true });
-  for (let i = 0; i < 3; i++) {
-    const p = new THREE.Group();
-    const panel = shadowed(new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 2), panelMat));
-    panel.rotation.x = -0.5;
-    panel.position.y = 1.1;
-    p.add(panel);
-    const pole = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 6), metalDark()));
-    pole.position.y = 0.55;
-    p.add(pole);
-    p.position.set(i * 4 - 4, 0, 0);
-    g.add(p);
-  }
-  g.name = 'solar';
+  const panel = shadowed(new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 2), panelMat));
+  panel.rotation.x = -0.5;
+  panel.position.y = 1.1;
+  g.add(panel);
+  const pole = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 6), metalDark()));
+  pole.position.y = 0.55;
+  g.add(pole);
+  const leg = shadowed(new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.1, 0.12), metalDark()));
+  leg.position.y = 0.1;
+  g.add(leg);
+  g.name = 'solar-panel';
+  return g;
+}
+
+export function createWaterExtractor() {
+  const g = new THREE.Group();
+  const tank = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.8, 1.45, 8), white()));
+  tank.position.y = 0.85;
+  g.add(tank);
+  const top = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.65, 0.2, 8), orange()));
+  top.position.y = 1.67;
+  g.add(top);
+  const pipe = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.1, 6), metalDark()));
+  pipe.rotation.z = Math.PI / 2;
+  pipe.position.set(0.8, 0.55, 0);
+  g.add(pipe);
+  const indicator = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshStandardMaterial({ color: 0x5ee7d1, emissive: 0x22bba0, emissiveIntensity: 1.3 }));
+  indicator.position.set(0, 1.1, 0.72);
+  g.add(indicator);
+  g.name = 'water-extractor';
   return g;
 }
 

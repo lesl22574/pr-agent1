@@ -16,6 +16,8 @@ export class Plot {
     this.state = 'empty'; // empty | growing | ready
     this.cropId = null;
     this.progress = 0;    // 0..1
+    this.hasGreenhouse = false;
+    this.greenhouseGroup = null;
     this.group = new THREE.Group();
     this.group.position.set(x, 0, z);
 
@@ -56,6 +58,38 @@ export class Plot {
     this.group.add(this.readyMark);
 
     this.cropGroup = null;
+  }
+
+  buildGreenhouse() {
+    if (this.hasGreenhouse) return false;
+    this.hasGreenhouse = true;
+    const shell = new THREE.Group();
+    const domeMat = new THREE.MeshPhysicalMaterial({
+      color: 0xa9e8ff, transparent: true, opacity: 0.18, roughness: 0.2,
+      metalness: 0, side: THREE.DoubleSide, depthWrite: false,
+    });
+    const radius = this.size * 0.66;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(radius, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
+    dome.position.y = 0.3;
+    shell.add(dome);
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(radius, 0.045, 5, 20),
+      new THREE.MeshStandardMaterial({ color: 0x9cdaea, metalness: 0.35, roughness: 0.35 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.34;
+    shell.add(ring);
+    const ribMat = new THREE.MeshStandardMaterial({ color: 0x9cdaea, metalness: 0.25, roughness: 0.4 });
+    for (let i = 0; i < 4; i++) {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.025, 4, 16, Math.PI), ribMat);
+      rib.rotation.set(0, i * Math.PI / 4, 0);
+      rib.position.y = 0.3;
+      shell.add(rib);
+    }
+    shell.name = `greenhouse-${this.index}`;
+    this.greenhouseGroup = shell;
+    this.group.add(shell);
+    return true;
   }
 
   plant(cropId) {
@@ -143,7 +177,9 @@ export class Plot {
   }
 
   describe() {
-    if (this.state === 'empty') return 'Пустая грядка — кликните, чтобы посадить';
+    if (this.state === 'empty') return this.hasGreenhouse
+      ? 'Теплица готова — выберите культуру и кликните, чтобы посадить'
+      : 'На ячейке нет теплицы — выберите «Теплица» и кликните сюда';
     const crop = CROPS[this.cropId];
     if (this.state === 'growing') {
       const pct = Math.round(this.progress * 100);

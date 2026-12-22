@@ -1,4 +1,5 @@
 import { CROPS, CROP_LIST } from '../data/crops.js';
+import { CONFIG } from '../config.js';
 
 // Интерфейс: ресурсы, карточки культур, тултип, тосты, кнопки.
 export class HUD {
@@ -7,6 +8,7 @@ export class HUD {
     this.el = {
       credits: document.getElementById('res-credits'),
       water: document.getElementById('res-water'),
+      energy: document.getElementById('res-energy'),
       oxygen: document.getElementById('res-oxygen'),
       day: document.getElementById('res-day'),
       tooltip: document.getElementById('tooltip'),
@@ -55,14 +57,44 @@ export class HUD {
     document.getElementById('btn-help').addEventListener('click', () => this.el.help.classList.remove('hidden'));
     document.getElementById('btn-close-help').addEventListener('click', () => this.el.help.classList.add('hidden'));
     this.el.help.addEventListener('click', (e) => { if (e.target === this.el.help) this.el.help.classList.add('hidden'); });
+    document.querySelectorAll('.build-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const building = btn.dataset.build;
+        if (building === 'greenhouse') {
+          this.game.buildMode = this.game.buildMode === building ? null : building;
+          this.toast(this.game.buildMode ? 'Выберите ячейку для новой теплицы' : 'Строительство отменено');
+          this.refresh();
+        } else {
+          this.game.purchase(building);
+        }
+      });
+    });
   }
 
   refresh() {
     const g = this.game;
     this.el.credits.textContent = Math.floor(g.credits);
     this.el.water.textContent = Math.floor(g.water);
+    this.el.energy.textContent = `${Math.floor(g.energy)}/${CONFIG.energyCapacity}`;
     this.el.oxygen.textContent = Math.floor(g.oxygen);
     this.el.day.textContent = `День ${g.day}`;
+    const costs = CONFIG.buildingCosts;
+    const solarCost = Math.round(costs.solar * (1 + g.solarCount * 0.45));
+    const extractorCost = Math.round(costs.extractor * (1 + g.extractorCount * 0.45));
+    document.querySelectorAll('.build-btn').forEach((btn) => {
+      const kind = btn.dataset.build;
+      const cost = kind === 'greenhouse' ? costs.greenhouse : kind === 'solar' ? solarCost : extractorCost;
+      const label = btn.querySelector('b');
+      if (label) label.textContent = `${cost} 🪙`;
+      btn.classList.toggle('selected', g.buildMode === kind);
+      btn.classList.toggle('disabled', g.credits < cost);
+    });
+    const sunlight = CONFIG.solarNightOutput
+      + (CONFIG.solarDayOutput - CONFIG.solarNightOutput) * g.daylight;
+    const greenhouses = g.farm.plots.filter((plot) => plot.hasGreenhouse).length;
+    const hint = document.getElementById('economy-hint');
+    hint.innerHTML = `☀ ${g.solarCount} пан. · выработка ${sunlight.toFixed(1)} ⚡/с<br>`
+      + `💧 ${g.extractorCount} добыт. · ${greenhouses} теплиц · ночью рост медленнее`;
     // Карточки недоступных культур приглушаем
     this.el.cards.querySelectorAll('.crop-card').forEach(card => {
       const crop = CROPS[card.dataset.crop];

@@ -9,9 +9,16 @@ export const CONFIG = {
 
   // Время
   dayLength: 90,        // секунд на один марсианский день (полный цикл солнца)
-  waterRegen: 0.9,      // воды в секунду
   startCredits: 120,
-  startWater: 60,
+  startWater: 35,
+  startEnergy: 42,
+  energyCapacity: 100,
+  solarDayOutput: 1.35,
+  solarNightOutput: 0.08,
+  extractorWaterRate: 0.28,
+  extractorEnergyUse: 0.12,
+  greenhouseEnergyUse: 0.11,
+  buildingCosts: { greenhouse: 24, solar: 48, extractor: 38 },
 
   // Камера
   cameraStart: [19, 15, 19],
