@@ -13,7 +13,7 @@
     <!-- Верхняя панель: ресурсы -->
     <header id="hud-top" class="panel">
       <div class="brand">
-        <span class="brand-logo">🔴</span>
+        <img class="brand-logo" src="./assets/icons/mars.svg" alt="Марс" />
         <div>
           <strong>Ферма на Марсе</strong>
           <small>прототип · three.js</small>
@@ -21,23 +21,23 @@
       </div>
       <div class="resources">
         <div class="res" title="Кредиты — валюта">
-          <span class="res-icon">🪙</span><span id="res-credits">120</span>
+          <img class="res-icon" src="./assets/icons/coin.svg" alt="" /><span id="res-credits">120</span>
         </div>
         <div class="res" title="Вода для полива">
-          <span class="res-icon">💧</span><span id="res-water">60</span>
+          <img class="res-icon" src="./assets/icons/water.svg" alt="" /><span id="res-water">35</span>
         </div>
         <div class="res" title="Заряд аккумулятора">
-          <span class="res-icon">⚡</span><span id="res-energy">42</span>
+          <img class="res-icon" src="./assets/icons/energy.svg" alt="" /><span id="res-energy">42</span>
         </div>
         <div class="res" title="Кислород от растений">
-          <span class="res-icon">🫧</span><span id="res-oxygen">0</span>
+          <img class="res-icon" src="./assets/icons/oxygen.svg" alt="" /><span id="res-oxygen">0</span>
         </div>
         <div class="res" title="День марсианского календаря">
-          <span class="res-icon">☀️</span><span id="res-day">День 1</span>
+          <img class="res-icon" src="./assets/icons/sun.svg" alt="" /><span id="res-day">День 1</span>
         </div>
       </div>
       <div class="controls-speed">
-        <button id="btn-pause" title="Пауза / продолжить">⏸</button>
+        <button id="btn-pause" title="Пауза / продолжить" aria-label="Пауза / продолжить"><span class="pause-mark" aria-hidden="true"></span></button>
         <button id="btn-speed" title="Скорость времени">1×</button>
         <button id="btn-help" title="Справка">?</button>
       </div>
@@ -52,9 +52,9 @@
         <div class="crop-cards" id="crop-cards"></div>
         <div class="build-tools" id="build-tools">
           <span class="build-label">Строительство</span>
-          <button class="build-btn" data-build="greenhouse" title="Купите мини-теплицу на выбранную грядку">◉ Теплица <b>24 🪙</b></button>
-          <button class="build-btn" data-build="solar" title="Солнечная панель заряжает аккумулятор">☀ Панель <b>48 🪙</b></button>
-          <button class="build-btn" data-build="extractor" title="Добытчик постепенно производит воду">💧 Добытчик <b>38 🪙</b></button>
+          <button class="build-btn" data-build="greenhouse" title="Купите мини-теплицу на выбранную грядку"><img class="tool-icon" src="./assets/icons/greenhouse.svg" alt=""> Теплица <b>24</b></button>
+          <button class="build-btn" data-build="solar" title="Солнечная панель заряжает аккумулятор"><img class="tool-icon" src="./assets/icons/solar.svg" alt=""> Панель <b>48</b></button>
+          <button class="build-btn" data-build="extractor" title="Добытчик постепенно производит воду"><img class="tool-icon" src="./assets/icons/extractor.svg" alt=""> Добытчик <b>38</b></button>
         </div>
       </div>
       <div class="hint" id="economy-hint">
@@ -72,6 +72,7 @@
           <li>Нажмите «Теплица» и выберите ячейку, затем выберите культуру и посадите её.</li>
           <li>Панели заряжают энергию днём; ночью выработка ниже и рост замедляется.</li>
           <li>Дополнительные панели и добытчики покупаются за кредиты. Теплицы расходуют энергию.</li>
+          <li>В меню культур есть картофель, томат, тыква, морковь, редис, перец и кукуруза; счётчик на карточке показывает собранный запас.</li>
           <li>Когда появится золотая звёздочка, кликните по грядке, чтобы собрать урожай.</li>
         </ul>
         <button id="btn-close-help">Понятно</button>

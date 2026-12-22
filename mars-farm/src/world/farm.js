@@ -126,11 +126,54 @@ export class Plot {
       add(new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), fruitMat), 0.4, 0.85, 0.15);
       add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), fruitMat), -0.38, 0.7, 0.2);
       add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), fruitMat), 0.05, 0.6, -0.4);
-    } else {
-      // Тыква: большая круглая + лоза
-      add(new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), fruitMat), 0, 0.55, 0);
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.3, 6), stemMat), 0, 1.1, 0);
-      add(new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.07, 6, 12), leafMat), 0.55, 0.35, 0.3);
+    } else if (this.cropId === 'pumpkin') {
+      // Ребристая тыква с лианой и черешком.
+      const pumpkin = add(new THREE.Mesh(new THREE.SphereGeometry(0.56, 10, 8), fruitMat), 0, 0.58, 0);
+      pumpkin.scale.set(1, 0.82, 1);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.32, 6), stemMat), 0, 1.08, 0);
+      add(new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.055, 6, 12), leafMat), 0.48, 0.32, 0.34);
+    } else if (this.cropId === 'carrot') {
+      // Оранжевый корнеплод, направленный остриём вниз, и резная ботва.
+      const root = add(new THREE.Mesh(new THREE.ConeGeometry(0.43, 1.35, 7), fruitMat), 0, 0.96, 0);
+      root.rotation.z = Math.PI;
+      for (const [x, z, rz] of [[-0.2, 0, -0.35], [0, -0.08, 0], [0.2, 0.02, 0.35], [-0.08, 0.12, -0.15]]) {
+        const leaf = add(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.85, 5), leafMat), x, 1.72, z, 0.8);
+        leaf.rotation.z = rz;
+      }
+    } else if (this.cropId === 'radish') {
+      const bulb = add(new THREE.Mesh(new THREE.SphereGeometry(0.48, 9, 7), fruitMat), 0, 0.61, 0);
+      bulb.scale.set(0.95, 0.82, 0.9);
+      const tip = add(new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.42, 7), new THREE.MeshStandardMaterial({ color: 0xffe5d3, roughness: 0.7 })), 0, 0.22, 0);
+      tip.rotation.z = Math.PI;
+      for (const [x, z, rz] of [[-0.25, 0, -0.55], [-0.08, -0.1, -0.12], [0.16, 0.08, 0.42], [0.28, -0.02, 0.68]]) {
+        const leaf = add(new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.82, 5), leafMat), x, 1.45, z, 0.85);
+        leaf.rotation.z = rz;
+      }
+    } else if (this.cropId === 'pepper') {
+      const body = add(new THREE.Mesh(new THREE.SphereGeometry(0.42, 9, 8), fruitMat), 0, 0.82, 0);
+      body.scale.set(1.05, 1.35, 0.92);
+      for (const x of [-0.22, 0.22]) {
+        const lobe = add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 7), fruitMat), x, 0.72, 0.02, 1);
+        lobe.scale.set(0.8, 1.2, 0.8);
+      }
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.09, 0.32, 6), stemMat), 0, 1.42, 0);
+      add(new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.18, 6), leafMat), 0, 1.42, 0);
+    } else if (this.cropId === 'corn') {
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 1.75, 6), stemMat), 0, 1.05, 0);
+      const cob = add(new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.2, 1.05, 8), fruitMat), 0.22, 0.98, 0.12);
+      cob.rotation.z = -0.28;
+      for (let row = 0; row < 3; row++) {
+        for (let k = 0; k < 4; k++) {
+          const bead = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), new THREE.MeshStandardMaterial({ color: 0xffdc68, roughness: 0.48 }));
+          const a = (row / 3) * Math.PI * 2;
+          bead.position.set(0.22 + Math.cos(a) * 0.22, 0.62 + k * 0.23, 0.12 + Math.sin(a) * 0.18);
+          g.add(bead);
+        }
+      }
+      for (const [x, z, rz] of [[-0.34, 0, -0.8], [0.28, 0.12, 0.8], [-0.1, -0.25, -0.3]]) {
+        const leaf = add(new THREE.Mesh(new THREE.ConeGeometry(0.2, 1.3, 5), leafMat), x, 0.9, z, 0.75);
+        leaf.rotation.z = rz;
+      }
     }
 
     this.cropGroup = g;
@@ -183,9 +226,9 @@ export class Plot {
     const crop = CROPS[this.cropId];
     if (this.state === 'growing') {
       const pct = Math.round(this.progress * 100);
-      return `<strong>${crop.emoji} ${crop.name}</strong> · растёт… ${pct}%`;
+      return `<strong><img class="tooltip-crop-icon" src="./assets/crops/${crop.id}.svg" alt="">${crop.name}</strong> · растёт… ${pct}%`;
     }
-    return `<strong>${crop.emoji} ${crop.name}</strong> готов к сбору! Кликните`;
+    return `<strong><img class="tooltip-crop-icon" src="./assets/crops/${crop.id}.svg" alt="">${crop.name}</strong> готов к сбору! Кликните`;
   }
 }
 

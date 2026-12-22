@@ -30,10 +30,12 @@ export class HUD {
       btn.className = 'crop-card' + (crop.id === this.game.selectedCrop ? ' selected' : '');
       btn.dataset.crop = crop.id;
       btn.innerHTML = `
-        <span class="emoji">${crop.emoji}</span>
-        <span>
-          <span class="name">${crop.name}</span><br />
-          <span class="meta">${crop.desc}<br />🪙 ${crop.cost} · 💧 ${crop.water} → +🪙 ${crop.reward}</span>
+        <img class="crop-art" src="./assets/crops/${crop.id}.svg" alt="${crop.name}" />
+        <span class="crop-info">
+          <span class="name">${crop.name}</span>
+          <span class="meta">${crop.desc}</span>
+          <span class="meta crop-cost"><img src="./assets/icons/coin.svg" alt="">${crop.cost}<img src="./assets/icons/water.svg" alt="">${crop.water} → +${crop.reward}<img src="./assets/icons/coin.svg" alt=""></span>
+          <span class="stock-label">Склад: <b data-stock="${crop.id}">0</b></span>
         </span>`;
       btn.addEventListener('click', () => {
         this.game.selectedCrop = crop.id;
@@ -47,7 +49,7 @@ export class HUD {
   bindButtons() {
     this.el.pauseBtn.addEventListener('click', () => {
       this.game.paused = !this.game.paused;
-      this.el.pauseBtn.textContent = this.game.paused ? '▶' : '⏸';
+      this.el.pauseBtn.classList.toggle('is-paused', this.game.paused);
       this.toast(this.game.paused ? 'Пауза' : 'Продолжаем');
     });
     this.el.speedBtn.addEventListener('click', () => {
@@ -78,6 +80,9 @@ export class HUD {
     this.el.energy.textContent = `${Math.floor(g.energy)}/${CONFIG.energyCapacity}`;
     this.el.oxygen.textContent = Math.floor(g.oxygen);
     this.el.day.textContent = `День ${g.day}`;
+    document.querySelectorAll('[data-stock]').forEach((stock) => {
+      stock.textContent = g.inventory[stock.dataset.stock] ?? 0;
+    });
     const costs = CONFIG.buildingCosts;
     const solarCost = Math.round(costs.solar * (1 + g.solarCount * 0.45));
     const extractorCost = Math.round(costs.extractor * (1 + g.extractorCount * 0.45));
@@ -85,7 +90,7 @@ export class HUD {
       const kind = btn.dataset.build;
       const cost = kind === 'greenhouse' ? costs.greenhouse : kind === 'solar' ? solarCost : extractorCost;
       const label = btn.querySelector('b');
-      if (label) label.textContent = `${cost} 🪙`;
+      if (label) label.innerHTML = `<img src="./assets/icons/coin.svg" alt="">${cost}`;
       btn.classList.toggle('selected', g.buildMode === kind);
       btn.classList.toggle('disabled', g.credits < cost);
     });
@@ -93,8 +98,8 @@ export class HUD {
       + (CONFIG.solarDayOutput - CONFIG.solarNightOutput) * g.daylight;
     const greenhouses = g.farm.plots.filter((plot) => plot.hasGreenhouse).length;
     const hint = document.getElementById('economy-hint');
-    hint.innerHTML = `☀ ${g.solarCount} пан. · выработка ${sunlight.toFixed(1)} ⚡/с<br>`
-      + `💧 ${g.extractorCount} добыт. · ${greenhouses} теплиц · ночью рост медленнее`;
+    hint.innerHTML = `<img class="hint-icon" src="./assets/icons/sun.svg" alt=""> ${g.solarCount} пан. · <img class="hint-icon" src="./assets/icons/energy.svg" alt=""> ${sunlight.toFixed(1)}/с<br>`
+      + `<img class="hint-icon" src="./assets/icons/water.svg" alt=""> ${g.extractorCount} добыт. · ${greenhouses} теплиц · ночью рост медленнее`;
     // Карточки недоступных культур приглушаем
     this.el.cards.querySelectorAll('.crop-card').forEach(card => {
       const crop = CROPS[card.dataset.crop];

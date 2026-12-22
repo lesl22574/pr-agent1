@@ -58,17 +58,11 @@
     potato: {
       id: "potato",
       name: "\u041A\u0430\u0440\u0442\u043E\u0444\u0435\u043B\u044C",
-      emoji: "\u{1F954}",
       cost: 8,
-      // кредиты за посадку
       water: 4,
-      // вода за посадку
       growTime: 10,
-      // секунд до урожая
       reward: 22,
-      // кредиты за урожай
       oxygen: 3,
-      // кислород за урожай
       color: 15258234,
       leaf: 6270538,
       desc: "\u0411\u044B\u0441\u0442\u0440\u044B\u0439 \u0438 \u0434\u0435\u0448\u0451\u0432\u044B\u0439"
@@ -76,7 +70,6 @@
     tomato: {
       id: "tomato",
       name: "\u0422\u043E\u043C\u0430\u0442",
-      emoji: "\u{1F345}",
       cost: 14,
       water: 7,
       growTime: 18,
@@ -89,7 +82,6 @@
     pumpkin: {
       id: "pumpkin",
       name: "\u0422\u044B\u043A\u0432\u0430",
-      emoji: "\u{1F383}",
       cost: 24,
       water: 12,
       growTime: 30,
@@ -98,6 +90,54 @@
       color: 15760666,
       leaf: 3115582,
       desc: "\u041C\u0435\u0434\u043B\u0435\u043D\u043D\u043E, \u043D\u043E \u0432\u044B\u0433\u043E\u0434\u043D\u043E"
+    },
+    carrot: {
+      id: "carrot",
+      name: "\u041C\u043E\u0440\u043A\u043E\u0432\u044C",
+      cost: 10,
+      water: 5,
+      growTime: 14,
+      reward: 31,
+      oxygen: 4,
+      color: 15895336,
+      leaf: 5613647,
+      desc: "\u041D\u0430\u0434\u0451\u0436\u043D\u044B\u0439 \u0443\u0440\u043E\u0436\u0430\u0439"
+    },
+    radish: {
+      id: "radish",
+      name: "\u0420\u0435\u0434\u0438\u0441",
+      cost: 9,
+      water: 4,
+      growTime: 12,
+      reward: 27,
+      oxygen: 4,
+      color: 14896241,
+      leaf: 5416282,
+      desc: "\u0420\u0430\u0441\u0442\u0451\u0442 \u043E\u0447\u0435\u043D\u044C \u0431\u044B\u0441\u0442\u0440\u043E"
+    },
+    pepper: {
+      id: "pepper",
+      name: "\u041F\u0435\u0440\u0435\u0446",
+      cost: 19,
+      water: 8,
+      growTime: 22,
+      reward: 54,
+      oxygen: 7,
+      color: 14234677,
+      leaf: 4102221,
+      desc: "\u042F\u0440\u043A\u0438\u0439 \u0438 \u043F\u0438\u0442\u0430\u0442\u0435\u043B\u044C\u043D\u044B\u0439"
+    },
+    corn: {
+      id: "corn",
+      name: "\u041A\u0443\u043A\u0443\u0440\u0443\u0437\u0430",
+      cost: 22,
+      water: 10,
+      growTime: 26,
+      reward: 68,
+      oxygen: 9,
+      color: 16104760,
+      leaf: 5085773,
+      desc: "\u0412\u044B\u0441\u043E\u043A\u0438\u0439 \u0443\u0440\u043E\u0436\u0430\u0439"
     }
   };
   var CROP_LIST = Object.values(CROPS);
@@ -607,10 +647,52 @@
         add(new THREE4.Mesh(new THREE4.SphereGeometry(0.24, 10, 8), fruitMat), 0.4, 0.85, 0.15);
         add(new THREE4.Mesh(new THREE4.SphereGeometry(0.22, 10, 8), fruitMat), -0.38, 0.7, 0.2);
         add(new THREE4.Mesh(new THREE4.SphereGeometry(0.2, 10, 8), fruitMat), 0.05, 0.6, -0.4);
-      } else {
-        add(new THREE4.Mesh(new THREE4.SphereGeometry(0.55, 10, 8), fruitMat), 0, 0.55, 0);
-        add(new THREE4.Mesh(new THREE4.CylinderGeometry(0.09, 0.12, 0.3, 6), stemMat), 0, 1.1, 0);
-        add(new THREE4.Mesh(new THREE4.TorusGeometry(0.5, 0.07, 6, 12), leafMat), 0.55, 0.35, 0.3);
+      } else if (this.cropId === "pumpkin") {
+        const pumpkin = add(new THREE4.Mesh(new THREE4.SphereGeometry(0.56, 10, 8), fruitMat), 0, 0.58, 0);
+        pumpkin.scale.set(1, 0.82, 1);
+        add(new THREE4.Mesh(new THREE4.CylinderGeometry(0.08, 0.12, 0.32, 6), stemMat), 0, 1.08, 0);
+        add(new THREE4.Mesh(new THREE4.TorusGeometry(0.52, 0.055, 6, 12), leafMat), 0.48, 0.32, 0.34);
+      } else if (this.cropId === "carrot") {
+        const root = add(new THREE4.Mesh(new THREE4.ConeGeometry(0.43, 1.35, 7), fruitMat), 0, 0.96, 0);
+        root.rotation.z = Math.PI;
+        for (const [x, z, rz] of [[-0.2, 0, -0.35], [0, -0.08, 0], [0.2, 0.02, 0.35], [-0.08, 0.12, -0.15]]) {
+          const leaf = add(new THREE4.Mesh(new THREE4.ConeGeometry(0.16, 0.85, 5), leafMat), x, 1.72, z, 0.8);
+          leaf.rotation.z = rz;
+        }
+      } else if (this.cropId === "radish") {
+        const bulb = add(new THREE4.Mesh(new THREE4.SphereGeometry(0.48, 9, 7), fruitMat), 0, 0.61, 0);
+        bulb.scale.set(0.95, 0.82, 0.9);
+        const tip = add(new THREE4.Mesh(new THREE4.ConeGeometry(0.19, 0.42, 7), new THREE4.MeshStandardMaterial({ color: 16770515, roughness: 0.7 })), 0, 0.22, 0);
+        tip.rotation.z = Math.PI;
+        for (const [x, z, rz] of [[-0.25, 0, -0.55], [-0.08, -0.1, -0.12], [0.16, 0.08, 0.42], [0.28, -0.02, 0.68]]) {
+          const leaf = add(new THREE4.Mesh(new THREE4.ConeGeometry(0.19, 0.82, 5), leafMat), x, 1.45, z, 0.85);
+          leaf.rotation.z = rz;
+        }
+      } else if (this.cropId === "pepper") {
+        const body = add(new THREE4.Mesh(new THREE4.SphereGeometry(0.42, 9, 8), fruitMat), 0, 0.82, 0);
+        body.scale.set(1.05, 1.35, 0.92);
+        for (const x of [-0.22, 0.22]) {
+          const lobe = add(new THREE4.Mesh(new THREE4.SphereGeometry(0.28, 8, 7), fruitMat), x, 0.72, 0.02, 1);
+          lobe.scale.set(0.8, 1.2, 0.8);
+        }
+        add(new THREE4.Mesh(new THREE4.CylinderGeometry(0.055, 0.09, 0.32, 6), stemMat), 0, 1.42, 0);
+        add(new THREE4.Mesh(new THREE4.ConeGeometry(0.28, 0.18, 6), leafMat), 0, 1.42, 0);
+      } else if (this.cropId === "corn") {
+        add(new THREE4.Mesh(new THREE4.CylinderGeometry(0.055, 0.075, 1.75, 6), stemMat), 0, 1.05, 0);
+        const cob = add(new THREE4.Mesh(new THREE4.CylinderGeometry(0.25, 0.2, 1.05, 8), fruitMat), 0.22, 0.98, 0.12);
+        cob.rotation.z = -0.28;
+        for (let row = 0; row < 3; row++) {
+          for (let k = 0; k < 4; k++) {
+            const bead = new THREE4.Mesh(new THREE4.SphereGeometry(0.07, 6, 5), new THREE4.MeshStandardMaterial({ color: 16768104, roughness: 0.48 }));
+            const a = row / 3 * Math.PI * 2;
+            bead.position.set(0.22 + Math.cos(a) * 0.22, 0.62 + k * 0.23, 0.12 + Math.sin(a) * 0.18);
+            g.add(bead);
+          }
+        }
+        for (const [x, z, rz] of [[-0.34, 0, -0.8], [0.28, 0.12, 0.8], [-0.1, -0.25, -0.3]]) {
+          const leaf = add(new THREE4.Mesh(new THREE4.ConeGeometry(0.2, 1.3, 5), leafMat), x, 0.9, z, 0.75);
+          leaf.rotation.z = rz;
+        }
       }
       this.cropGroup = g;
       this.group.add(g);
@@ -658,9 +740,9 @@
       const crop = CROPS[this.cropId];
       if (this.state === "growing") {
         const pct = Math.round(this.progress * 100);
-        return `<strong>${crop.emoji} ${crop.name}</strong> \xB7 \u0440\u0430\u0441\u0442\u0451\u0442\u2026 ${pct}%`;
+        return `<strong><img class="tooltip-crop-icon" src="./assets/crops/${crop.id}.svg" alt="">${crop.name}</strong> \xB7 \u0440\u0430\u0441\u0442\u0451\u0442\u2026 ${pct}%`;
       }
-      return `<strong>${crop.emoji} ${crop.name}</strong> \u0433\u043E\u0442\u043E\u0432 \u043A \u0441\u0431\u043E\u0440\u0443! \u041A\u043B\u0438\u043A\u043D\u0438\u0442\u0435`;
+      return `<strong><img class="tooltip-crop-icon" src="./assets/crops/${crop.id}.svg" alt="">${crop.name}</strong> \u0433\u043E\u0442\u043E\u0432 \u043A \u0441\u0431\u043E\u0440\u0443! \u041A\u043B\u0438\u043A\u043D\u0438\u0442\u0435`;
     }
   };
   var Farm = class {
@@ -719,10 +801,12 @@
         btn.className = "crop-card" + (crop.id === this.game.selectedCrop ? " selected" : "");
         btn.dataset.crop = crop.id;
         btn.innerHTML = `
-        <span class="emoji">${crop.emoji}</span>
-        <span>
-          <span class="name">${crop.name}</span><br />
-          <span class="meta">${crop.desc}<br />\u{1FA99} ${crop.cost} \xB7 \u{1F4A7} ${crop.water} \u2192 +\u{1FA99} ${crop.reward}</span>
+        <img class="crop-art" src="./assets/crops/${crop.id}.svg" alt="${crop.name}" />
+        <span class="crop-info">
+          <span class="name">${crop.name}</span>
+          <span class="meta">${crop.desc}</span>
+          <span class="meta crop-cost"><img src="./assets/icons/coin.svg" alt="">${crop.cost}<img src="./assets/icons/water.svg" alt="">${crop.water} \u2192 +${crop.reward}<img src="./assets/icons/coin.svg" alt=""></span>
+          <span class="stock-label">\u0421\u043A\u043B\u0430\u0434: <b data-stock="${crop.id}">0</b></span>
         </span>`;
         btn.addEventListener("click", () => {
           this.game.selectedCrop = crop.id;
@@ -734,7 +818,7 @@
     bindButtons() {
       this.el.pauseBtn.addEventListener("click", () => {
         this.game.paused = !this.game.paused;
-        this.el.pauseBtn.textContent = this.game.paused ? "\u25B6" : "\u23F8";
+        this.el.pauseBtn.classList.toggle("is-paused", this.game.paused);
         this.toast(this.game.paused ? "\u041F\u0430\u0443\u0437\u0430" : "\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0430\u0435\u043C");
       });
       this.el.speedBtn.addEventListener("click", () => {
@@ -766,6 +850,9 @@
       this.el.energy.textContent = `${Math.floor(g.energy)}/${CONFIG.energyCapacity}`;
       this.el.oxygen.textContent = Math.floor(g.oxygen);
       this.el.day.textContent = `\u0414\u0435\u043D\u044C ${g.day}`;
+      document.querySelectorAll("[data-stock]").forEach((stock) => {
+        stock.textContent = g.inventory[stock.dataset.stock] ?? 0;
+      });
       const costs = CONFIG.buildingCosts;
       const solarCost = Math.round(costs.solar * (1 + g.solarCount * 0.45));
       const extractorCost = Math.round(costs.extractor * (1 + g.extractorCount * 0.45));
@@ -773,14 +860,14 @@
         const kind = btn.dataset.build;
         const cost = kind === "greenhouse" ? costs.greenhouse : kind === "solar" ? solarCost : extractorCost;
         const label = btn.querySelector("b");
-        if (label) label.textContent = `${cost} \u{1FA99}`;
+        if (label) label.innerHTML = `<img src="./assets/icons/coin.svg" alt="">${cost}`;
         btn.classList.toggle("selected", g.buildMode === kind);
         btn.classList.toggle("disabled", g.credits < cost);
       });
       const sunlight = CONFIG.solarNightOutput + (CONFIG.solarDayOutput - CONFIG.solarNightOutput) * g.daylight;
       const greenhouses = g.farm.plots.filter((plot) => plot.hasGreenhouse).length;
       const hint = document.getElementById("economy-hint");
-      hint.innerHTML = `\u2600 ${g.solarCount} \u043F\u0430\u043D. \xB7 \u0432\u044B\u0440\u0430\u0431\u043E\u0442\u043A\u0430 ${sunlight.toFixed(1)} \u26A1/\u0441<br>\u{1F4A7} ${g.extractorCount} \u0434\u043E\u0431\u044B\u0442. \xB7 ${greenhouses} \u0442\u0435\u043F\u043B\u0438\u0446 \xB7 \u043D\u043E\u0447\u044C\u044E \u0440\u043E\u0441\u0442 \u043C\u0435\u0434\u043B\u0435\u043D\u043D\u0435\u0435`;
+      hint.innerHTML = `<img class="hint-icon" src="./assets/icons/sun.svg" alt=""> ${g.solarCount} \u043F\u0430\u043D. \xB7 <img class="hint-icon" src="./assets/icons/energy.svg" alt=""> ${sunlight.toFixed(1)}/\u0441<br><img class="hint-icon" src="./assets/icons/water.svg" alt=""> ${g.extractorCount} \u0434\u043E\u0431\u044B\u0442. \xB7 ${greenhouses} \u0442\u0435\u043F\u043B\u0438\u0446 \xB7 \u043D\u043E\u0447\u044C\u044E \u0440\u043E\u0441\u0442 \u043C\u0435\u0434\u043B\u0435\u043D\u043D\u0435\u0435`;
       this.el.cards.querySelectorAll(".crop-card").forEach((card) => {
         const crop = CROPS[card.dataset.crop];
         card.classList.toggle("disabled", g.credits < crop.cost || g.water < crop.water);
@@ -902,6 +989,7 @@
       this.water = CONFIG.startWater;
       this.energy = CONFIG.startEnergy;
       this.oxygen = 0;
+      this.inventory = Object.fromEntries(CROP_LIST.map((crop) => [crop.id, 0]));
       this.solarCount = 1;
       this.extractorCount = 1;
       this.buildMode = null;
@@ -947,22 +1035,22 @@
         return false;
       }
       if (this.credits < cost) {
-        this.hud.toast(`\u041D\u0443\u0436\u043D\u043E \u0435\u0449\u0451 ${cost - this.credits} \u{1FA99}`, "bad");
+        this.hud.toast(`\u041D\u0443\u0436\u043D\u043E \u0435\u0449\u0451 ${cost - this.credits} \u043A\u0440\u0435\u0434\u0438\u0442\u043E\u0432`, "bad");
         return false;
       }
       this.credits -= cost;
       if (building === "greenhouse") {
         plot.buildGreenhouse();
-        this.hud.toast(`\u0422\u0435\u043F\u043B\u0438\u0446\u0430 \u043F\u043E\u0441\u0442\u0440\u043E\u0435\u043D\u0430 \xB7 \u0440\u0430\u0441\u0445\u043E\u0434 ${CONFIG.greenhouseEnergyUse.toFixed(2)} \u26A1/\u0441`, "good");
+        this.hud.toast(`\u0422\u0435\u043F\u043B\u0438\u0446\u0430 \u043F\u043E\u0441\u0442\u0440\u043E\u0435\u043D\u0430 \xB7 \u0440\u0430\u0441\u0445\u043E\u0434 ${CONFIG.greenhouseEnergyUse.toFixed(2)} \u044D\u043D\u0435\u0440\u0433\u0438\u0438/\u0441`, "good");
         this.buildMode = null;
       } else if (building === "solar") {
         this.solarCount++;
         this.addSolarUnit();
-        this.hud.toast("\u0421\u043E\u043B\u043D\u0435\u0447\u043D\u0430\u044F \u043F\u0430\u043D\u0435\u043B\u044C \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u0430 \u2600\uFE0F", "good");
+        this.hud.toast("\u0421\u043E\u043B\u043D\u0435\u0447\u043D\u0430\u044F \u043F\u0430\u043D\u0435\u043B\u044C \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u0430", "good");
       } else {
         this.extractorCount++;
         this.addExtractorUnit();
-        this.hud.toast("\u0414\u043E\u0431\u044B\u0442\u0447\u0438\u043A \u0432\u043E\u0434\u044B \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D \u{1F4A7}", "good");
+        this.hud.toast("\u0414\u043E\u0431\u044B\u0442\u0447\u0438\u043A \u0432\u043E\u0434\u044B \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D", "good");
       }
       this.hud.refresh();
       return true;
@@ -1008,7 +1096,7 @@
       }
       if (plot.state === "ready") this.harvest(plot);
       else if (plot.state === "empty") this.plant(plot);
-      else this.hud.toast(`${CROPS[plot.cropId].emoji} \u0420\u0430\u0441\u0442\u0451\u0442\u2026 ${Math.round(plot.progress * 100)}%`);
+      else this.hud.toast(`${CROPS[plot.cropId].name} \u0440\u0430\u0441\u0442\u0451\u0442\u2026 ${Math.round(plot.progress * 100)}%`);
     }
     plant(plot) {
       if (!plot.hasGreenhouse) {
@@ -1017,25 +1105,26 @@
       }
       const crop = CROPS[this.selectedCrop];
       if (this.credits < crop.cost) {
-        this.hud.toast("\u041D\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u043A\u0440\u0435\u0434\u0438\u0442\u043E\u0432 \u{1FA99}", "bad");
+        this.hud.toast("\u041D\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u043A\u0440\u0435\u0434\u0438\u0442\u043E\u0432", "bad");
         return;
       }
       if (this.water < crop.water) {
-        this.hud.toast("\u041D\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u0432\u043E\u0434\u044B \u{1F4A7}", "bad");
+        this.hud.toast("\u041D\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u0432\u043E\u0434\u044B", "bad");
         return;
       }
       this.credits -= crop.cost;
       this.water -= crop.water;
       plot.plant(this.selectedCrop);
-      this.hud.toast(`${crop.emoji} \u041F\u043E\u0441\u0430\u0436\u0435\u043D\u043E: ${crop.name}`);
+      this.hud.toast(`\u041F\u043E\u0441\u0430\u0436\u0435\u043D\u043E: ${crop.name}`);
       this.hud.refresh();
     }
     harvest(plot) {
       const crop = plot.harvest();
+      this.inventory[crop.id]++;
       this.credits += crop.reward;
       this.oxygen += crop.oxygen;
       this.harvested++;
-      this.hud.toast(`${crop.emoji} \u0423\u0440\u043E\u0436\u0430\u0439: +${crop.reward} \u{1FA99}, +${crop.oxygen} \u{1FAE7}`, "good");
+      this.hud.toast(`\u0423\u0440\u043E\u0436\u0430\u0439 ${crop.name}: +${crop.reward} \u043A\u0440\u0435\u0434\u0438\u0442\u043E\u0432, +${crop.oxygen} \u043A\u0438\u0441\u043B\u043E\u0440\u043E\u0434\u0430`, "good");
       this.hud.bump("credits");
       this.hud.refresh();
     }
@@ -1048,17 +1137,17 @@
         this.timeOfDay = (this.timeOfDay + sdt / CONFIG.dayLength) % 1;
         if (this.timeOfDay < prev) {
           this.day++;
-          this.hud.toast(`\u2600\uFE0F \u041D\u0430\u0441\u0442\u0443\u043F\u0438\u043B \u0434\u0435\u043D\u044C ${this.day}`);
+          this.hud.toast(`\u041D\u0430\u0441\u0442\u0443\u043F\u0438\u043B \u0434\u0435\u043D\u044C ${this.day}`);
         }
         const ang = this.timeOfDay * Math.PI * 2 - Math.PI / 2;
         const sunDir = new THREE5.Vector3(Math.cos(ang), Math.sin(ang), 0.35).normalize();
         const day = this.sky.update(this.timeOfDay, sunDir);
         this.daylight = day;
         this.sunLight.position.copy(sunDir).multiplyScalar(70);
-        this.sunLight.intensity = CONFIG.sunIntensity * (0.12 + day * 0.95);
+        this.sunLight.intensity = CONFIG.sunIntensity * (0.08 + day * 0.95);
         this.sunLight.color.setHSL(0.09, 0.55, 0.55 + day * 0.2);
-        this.hemi.intensity = CONFIG.hemiIntensity * (0.42 + day * 0.85);
-        this.ambient.intensity = 0.3 + day * 0.22;
+        this.hemi.intensity = CONFIG.hemiIntensity * (1.45 - day * 0.15);
+        this.ambient.intensity = 0.85 + (1 - day) * 0.8;
         this.lamps.userData.bulbMat.emissiveIntensity = (1 - day) * 2.4;
         const solarOutput = this.solarCount * (CONFIG.solarNightOutput + (CONFIG.solarDayOutput - CONFIG.solarNightOutput) * day);
         const greenhouseCount = this.farm.plots.filter((plot) => plot.hasGreenhouse).length;

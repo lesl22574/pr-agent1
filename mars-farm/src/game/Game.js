@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CONFIG, COLORS } from '../config.js';
-import { CROPS } from '../data/crops.js';
+import { CROPS, CROP_LIST } from '../data/crops.js';
 import { createTerrain, createFarmPad, createRocks } from '../world/terrain.js';
 import { Sky } from '../world/sky.js';
 import {
@@ -83,6 +83,7 @@ export class Game {
     this.water = CONFIG.startWater;
     this.energy = CONFIG.startEnergy;
     this.oxygen = 0;
+    this.inventory = Object.fromEntries(CROP_LIST.map((crop) => [crop.id, 0]));
     this.solarCount = 1;
     this.extractorCount = 1;
     this.buildMode = null;
@@ -133,22 +134,22 @@ export class Game {
       return false;
     }
     if (this.credits < cost) {
-      this.hud.toast(`Нужно ещё ${cost - this.credits} 🪙`, 'bad');
+      this.hud.toast(`Нужно ещё ${cost - this.credits} кредитов`, 'bad');
       return false;
     }
     this.credits -= cost;
     if (building === 'greenhouse') {
       plot.buildGreenhouse();
-      this.hud.toast(`Теплица построена · расход ${CONFIG.greenhouseEnergyUse.toFixed(2)} ⚡/с`, 'good');
+      this.hud.toast(`Теплица построена · расход ${CONFIG.greenhouseEnergyUse.toFixed(2)} энергии/с`, 'good');
       this.buildMode = null;
     } else if (building === 'solar') {
       this.solarCount++;
       this.addSolarUnit();
-      this.hud.toast('Солнечная панель добавлена ☀️', 'good');
+      this.hud.toast('Солнечная панель добавлена', 'good');
     } else {
       this.extractorCount++;
       this.addExtractorUnit();
-      this.hud.toast('Добытчик воды установлен 💧', 'good');
+      this.hud.toast('Добытчик воды установлен', 'good');
     }
     this.hud.refresh();
     return true;
@@ -197,7 +198,7 @@ export class Game {
     }
     if (plot.state === 'ready') this.harvest(plot);
     else if (plot.state === 'empty') this.plant(plot);
-    else this.hud.toast(`${CROPS[plot.cropId].emoji} Растёт… ${Math.round(plot.progress * 100)}%`);
+    else this.hud.toast(`${CROPS[plot.cropId].name} растёт… ${Math.round(plot.progress * 100)}%`);
   }
 
   plant(plot) {
@@ -206,21 +207,22 @@ export class Game {
       return;
     }
     const crop = CROPS[this.selectedCrop];
-    if (this.credits < crop.cost) { this.hud.toast('Не хватает кредитов 🪙', 'bad'); return; }
-    if (this.water < crop.water) { this.hud.toast('Не хватает воды 💧', 'bad'); return; }
+    if (this.credits < crop.cost) { this.hud.toast('Не хватает кредитов', 'bad'); return; }
+    if (this.water < crop.water) { this.hud.toast('Не хватает воды', 'bad'); return; }
     this.credits -= crop.cost;
     this.water -= crop.water;
     plot.plant(this.selectedCrop);
-    this.hud.toast(`${crop.emoji} Посажено: ${crop.name}`);
+    this.hud.toast(`Посажено: ${crop.name}`);
     this.hud.refresh();
   }
 
   harvest(plot) {
     const crop = plot.harvest();
+    this.inventory[crop.id]++;
     this.credits += crop.reward;
     this.oxygen += crop.oxygen;
     this.harvested++;
-    this.hud.toast(`${crop.emoji} Урожай: +${crop.reward} 🪙, +${crop.oxygen} 🫧`, 'good');
+    this.hud.toast(`Урожай ${crop.name}: +${crop.reward} кредитов, +${crop.oxygen} кислорода`, 'good');
     this.hud.bump('credits');
     this.hud.refresh();
   }
@@ -234,7 +236,7 @@ export class Game {
       // Время суток
       const prev = this.timeOfDay;
       this.timeOfDay = (this.timeOfDay + sdt / CONFIG.dayLength) % 1;
-      if (this.timeOfDay < prev) { this.day++; this.hud.toast(`☀️ Наступил день ${this.day}`); }
+      if (this.timeOfDay < prev) { this.day++; this.hud.toast(`Наступил день ${this.day}`); }
 
       // Солнце по дуге
       const ang = this.timeOfDay * Math.PI * 2 - Math.PI / 2;
@@ -243,10 +245,10 @@ export class Game {
       this.daylight = day;
 
       this.sunLight.position.copy(sunDir).multiplyScalar(70);
-      this.sunLight.intensity = CONFIG.sunIntensity * (0.12 + day * 0.95);
+      this.sunLight.intensity = CONFIG.sunIntensity * (0.08 + day * 0.95);
       this.sunLight.color.setHSL(0.09, 0.55, 0.55 + day * 0.2);
-      this.hemi.intensity = CONFIG.hemiIntensity * (0.42 + day * 0.85);
-      this.ambient.intensity = 0.3 + day * 0.22;
+      this.hemi.intensity = CONFIG.hemiIntensity * (1.45 - day * 0.15);
+      this.ambient.intensity = 0.85 + (1 - day) * 0.8;
       this.lamps.userData.bulbMat.emissiveIntensity = (1 - day) * 2.4;
 
       // Энергия поступает от солнечных панелей; ночью выработка минимальна.
