@@ -246,10 +246,11 @@ function renderHand(g) {
     btn.disabled = !myTurn;
     btn.setAttribute('aria-label', `${card.name}: ${card.desc}, стоимость ${card.cost}`);
     const statLabel = card.type === 'attack' ? 'урон'
-      : card.energy ? 'энергия'
-      : card.evasion ? 'манёвр'
       : card.shield ? 'щит'
       : card.heal ? 'ремонт'
+      : card.evasion ? 'манёвр'
+      : card.draw || card.nextBonus ? 'эффект'
+      : card.energy ? 'энергия'
       : 'эффект';
     btn.innerHTML = `
       <span class="corner c-tl"></span><span class="corner c-tr"></span>

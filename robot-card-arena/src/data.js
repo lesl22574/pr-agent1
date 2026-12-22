@@ -61,6 +61,26 @@ export const CARDS = {
     damage: 9, hits: 1, fx: 'projectile', icon: 'bolt', color: 0x7ddcff, nextBonus: 6,
     desc: '9 урона, следующая атака +6',
   },
+  scatter: {
+    id: 'scatter', name: 'Дробовик', type: 'attack', cost: 2,
+    damage: 6, hits: 4, fx: 'projectile', icon: 'burst', color: 0xffd23f,
+    desc: '6 ед. урона × 4',
+  },
+  mortar: {
+    id: 'mortar', name: 'Мортира', type: 'attack', cost: 2,
+    damage: 18, hits: 1, fx: 'cannon', icon: 'cannon', color: 0xff7a3d,
+    desc: '18 ед. урона навесом',
+  },
+  sniper: {
+    id: 'sniper', name: 'Снайперский выстрел', type: 'attack', cost: 2,
+    damage: 26, hits: 1, fx: 'projectile', icon: 'bolt', color: 0xbdf3ff,
+    desc: '26 ед. урона одним лучом',
+  },
+  plasma: {
+    id: 'plasma', name: 'Плазменный удар', type: 'attack', cost: 2,
+    damage: 14, hits: 1, fx: 'melee', icon: 'rocket', color: 0xb44cff, energy: 1,
+    desc: '14 урона, +1 энергия',
+  },
   // ---------- ЗАЩИТА ----------
   shield: {
     id: 'shield', name: 'Энергощит', type: 'defense', cost: 1,
@@ -97,6 +117,26 @@ export const CARDS = {
     shield: 16, nextBonus: 8, fx: 'shield', icon: 'shield', color: 0xb44cff,
     desc: 'Щит +16, следующая атака +8',
   },
+  fortress: {
+    id: 'fortress', name: 'Крепость', type: 'defense', cost: 3,
+    shield: 45, fx: 'shield', icon: 'shield', color: 0x2f6fd6,
+    desc: '45 ед. щита',
+  },
+  quickRepair: {
+    id: 'quickRepair', name: 'Быстрый ремонт', type: 'defense', cost: 1,
+    heal: 12, fx: 'heal', icon: 'repair', color: 0x4dff88,
+    desc: 'Восстановить 12 HP',
+  },
+  phaseShield: {
+    id: 'phaseShield', name: 'Фазовый щит', type: 'defense', cost: 2,
+    shield: 14, evasion: 1, fx: 'shield', icon: 'shieldPlus', color: 0x7ddcff,
+    desc: 'Щит +14 и уклонение',
+  },
+  shieldProtocol: {
+    id: 'shieldProtocol', name: 'Защитный протокол', type: 'defense', cost: 1,
+    shield: 12, draw: 1, fx: 'shield', icon: 'shield', color: 0x38e1ff,
+    desc: 'Щит +12 и взять 1 карту',
+  },
   // ---------- ПОДДЕРЖКА ----------
   reload: {
     id: 'reload', name: 'Перезагрузка', type: 'support', cost: 1,
@@ -118,15 +158,33 @@ export const CARDS = {
     draw: 2, nextBonus: 5, fx: 'buff', icon: 'charge', color: 0x7ddcff,
     desc: 'Взять 2 карты, следующая атака +5',
   },
+  doubleCharge: {
+    id: 'doubleCharge', name: 'Двойной усилитель', type: 'support', cost: 2,
+    nextBonus: 18, fx: 'buff', icon: 'charge', color: 0xffb03a,
+    desc: 'Следующая атака +18',
+  },
+  fullReload: {
+    id: 'fullReload', name: 'Полная перезагрузка', type: 'support', cost: 2,
+    draw: 3, energy: 1, fx: 'buff', icon: 'battery', color: 0x38e1ff,
+    desc: 'Взять 3 карты и +1 энергия',
+  },
+  adrenaline: {
+    id: 'adrenaline', name: 'Стимулятор', type: 'support', cost: 1,
+    energy: 2, heal: 6, fx: 'heal', icon: 'repair', color: 0xffd23f,
+    desc: '+2 энергии и ремонт +6',
+  },
 };
 
 // Рецепт колоды игрока (22 карты). Настраируйте баланс здесь.
 export const DECK_RECIPE = [
-  ['laser', 4], ['volley', 3], ['rocketPunch', 3], ['cannon', 2],
-  ['fan', 2], ['railgun', 2], ['comboRocket', 2], ['cryo', 3],
-  ['shield', 4], ['aegis', 2], ['dodge', 2], ['repair', 2],
+  ['laser', 3], ['volley', 3], ['rocketPunch', 3], ['cannon', 2],
+  ['fan', 2], ['railgun', 2], ['comboRocket', 2], ['cryo', 2],
+  ['scatter', 2], ['mortar', 2], ['sniper', 2], ['plasma', 2],
+  ['shield', 3], ['aegis', 2], ['dodge', 2], ['repair', 2],
   ['emergency', 2], ['doubleDodge', 2], ['reactive', 2],
+  ['fortress', 1], ['quickRepair', 3], ['phaseShield', 2], ['shieldProtocol', 2],
   ['reload', 2], ['overcharge', 2], ['energyCell', 2], ['tactical', 2],
+  ['doubleCharge', 2], ['fullReload', 1], ['adrenaline', 2],
 ].flatMap(([id, n]) => Array(n).fill(id));
 
 // weapons: 'cannon' | 'shield' | 'tesla' — внешний вид рук робота.

@@ -448,7 +448,7 @@ export class RobotArenaScene {
       if (fx === 'projectile' || fx === 'cannon') {
         // У каждой атакующей карты своя постановка: луч, очередь, навес, пробитие и т.д.
         const id = card.id;
-        const rapid = id === 'volley' || id === 'fan';
+        const rapid = id === 'volley' || id === 'fan' || id === 'scatter';
         const useLeft = rapid && hitIndex % 2 === 1;
         const aimArm = useLeft ? atk.parts.armL : atk.parts.armR;
         const supportArm = useLeft ? atk.parts.armR : atk.parts.armL;
@@ -466,11 +466,11 @@ export class RobotArenaScene {
         const muzzleCount = id === 'cannon' || id === 'railgun' ? 14 : 7;
         this.effects.burst(from, { color, count: muzzleCount, speed: 1.4, size: 0.07, life: 0.3, gravity: 0 });
 
-        if (id === 'laser') {
-          // Лазерный выстрел: мгновенный тонкий луч
+        if (id === 'laser' || id === 'sniper') {
+          // Лазер и снайперский выстрел: мгновенный луч, у снайпера толще и дольше
           this.sound.shot();
           const dodgePromise = targetWillEvade ? this.evadeReaction(targetSide, attackerSide) : null;
-          this.effects.beam(from, to, color, 0.055, 0.16);
+          this.effects.beam(from, to, color, id === 'sniper' ? 0.09 : 0.055, id === 'sniper' ? 0.24 : 0.16);
           const outcome = onImpact?.();
           this.hitOutcome(targetSide, attackerSide, color, 0.85, outcome, to);
           if (dodgePromise) await dodgePromise;
@@ -493,11 +493,11 @@ export class RobotArenaScene {
           await this.wait(0.18);
         } else {
           // Снаряды: пушка летит навесом, крио-заряд — пологой дугой, очереди — быстро и попеременно
-          const isHeavy = id === 'cannon';
+          const isHeavy = id === 'cannon' || id === 'mortar';
           if (isHeavy) { this.sound.heavy(); this.addShake(0.16); } else this.sound.shot();
           const speed = isHeavy ? 7.5 : id === 'cryo' ? 9 : id === 'fan' ? 16 : rapid ? 15 : 13;
           const size = isHeavy ? 0.24 : rapid ? 0.11 : 0.14;
-          const arc = isHeavy ? 1.25 : id === 'cryo' ? 0.4 : 0;
+          const arc = id === 'cannon' ? 1.25 : id === 'mortar' ? 1.0 : id === 'cryo' ? 0.4 : 0;
           const flight = this.effects.projectile(from, to, { color, speed, size, arc });
           const dodgePromise = targetWillEvade ? this.evadeReaction(targetSide, attackerSide) : null;
           await flight;
@@ -556,6 +556,9 @@ export class RobotArenaScene {
         if (card.id === 'comboRocket') {
           this.effects.risingSparkles(this.baseWorld(attackerSide), 0x4dff88, 14);
           this.sound.heal();
+        } else if (card.id === 'plasma') {
+          this.effects.burst(this.chestWorld(attackerSide), { color: 0xffe14d, count: 12, speed: 1.6, size: 0.07, life: 0.5, gravity: 0.4 });
+          this.sound.buff();
         }
       } else if (fx === 'shield') {
         this.sound.shieldUp();
