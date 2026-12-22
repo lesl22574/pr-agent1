@@ -6,17 +6,17 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:single": "vite build --config vite.config.single.js && node scripts/inline-single.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:offline": "node scripts/build-offline.mjs"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.1",
     "@fontsource-variable/onest": "^5.3.2",
-    "@fontsource-variable/rubik": "^5.3.1",
     "@fontsource-variable/unbounded": "^5.3.1",
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "vite": "^8.4.5"
   }
 }
