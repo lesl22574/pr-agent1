@@ -16,8 +16,17 @@ import { HUD } from '../ui/HUD.js';
 export class Game {
   constructor(canvas) {
     this.canvas = canvas;
+    // HDR-буфер и bloom поддерживаются не всеми комбинациями Chrome/GPU.
+    // Используем их только при наличии расширения для float render targets;
+    // иначе остаёмся на стандартном буфере, чтобы сцена всё равно рендерилась.
+    const gl = canvas.getContext('webgl2', {
+      antialias: true, alpha: false, powerPreference: 'high-performance',
+    });
+    if (!gl) throw new Error('WebGL 2 недоступен');
+    this.hdrSupported = Boolean(gl.getExtension('EXT_color_buffer_float'));
     this.renderer = new THREE.WebGLRenderer({
-      canvas, antialias: true, outputBufferType: THREE.HalfFloatType,
+      canvas, context: gl, antialias: true,
+      ...(this.hdrSupported ? { outputBufferType: THREE.HalfFloatType } : {}),
     });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -74,8 +83,10 @@ export class Game {
     this.farm = new Farm(this.scene);
 
     // Постобработка: лёгкий bloom для свечения
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.35, 0.6, 0.82);
-    this.renderer.setEffects([this.bloom]);
+    this.bloom = this.hdrSupported
+      ? new UnrealBloomPass(new THREE.Vector2(1, 1), 0.35, 0.6, 0.82)
+      : null;
+    if (this.bloom) this.renderer.setEffects([this.bloom]);
 
     // Состояние игры
     this.credits = CONFIG.startCredits;
@@ -159,7 +170,7 @@ export class Game {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.bloom.setSize(w, h);
+    if (this.bloom) this.bloom.setSize(w, h);
   }
 
   bindInput() {
