@@ -14,3 +14,4 @@ try {
   console.error(error);
   ui.innerHTML = '<p class="fallback">Для игры нужен браузер с поддержкой WebGL 2. Откройте страницу в свежей версии Chrome, Firefox, Edge или Safari.</p>';
 }
+document.querySelector('#boot')?.remove();

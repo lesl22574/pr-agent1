@@ -1,0 +1,2 @@
+# Собранный файл: не показываем его в диффах и статистике языков.
+play.html linguist-generated=true -diff

@@ -6,10 +6,43 @@
     <meta name="theme-color" content="#0b0a1f" />
     <title>Стальная Арена — карточные бои роботов</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <style>
+      /* Тёмный фон и заставка видны сразу, ещё до загрузки кода игры. */
+      html, body { margin: 0; height: 100%; background: #0b0a1f; color: #eef2ff; }
+      #boot { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; font: 16px/1.5 system-ui, sans-serif; }
+      #boot strong { font-size: 30px; letter-spacing: 0.08em; text-transform: uppercase; }
+      #boot i { width: 36px; height: 36px; border: 4px solid rgba(150, 170, 255, 0.25); border-top-color: #36c5ff; border-radius: 50%; animation: boot-spin 0.9s linear infinite; }
+      #boot p { max-width: 520px; margin: 0; color: #a9b1d6; }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+    </style>
   </head>
   <body>
     <canvas id="scene" aria-label="Арена с роботами"></canvas>
     <div id="ui"></div>
+    <div id="boot" role="status">
+      <strong>Стальная Арена</strong>
+      <i aria-hidden="true"></i>
+      <p id="boot-text">Загружаем арену…</p>
+    </div>
+    <script>
+      // Обычный скрипт (не модуль): подскажет, что делать, если игра не стартовала.
+      (function () {
+        function explain(message) {
+          var text = document.getElementById('boot-text');
+          if (text) text.textContent = message; // заставки нет — игра уже идёт
+        }
+        setTimeout(function () {
+          if (location.protocol === 'file:' && document.querySelector('script[src$="src/main.js"]')) {
+            explain('Это исходный index.html, ему нужен сервер. Чтобы играть без установки, откройте файл play.html из той же папки.');
+            var spinner = document.querySelector('#boot i');
+            if (spinner) spinner.remove(); // здесь ждать нечего
+          }
+        }, 1000);
+        setTimeout(function () {
+          if (location.protocol !== 'file:') explain('Загрузка идёт дольше обычного. Обновите страницу или откройте её в свежей версии Chrome, Firefox, Edge или Safari.');
+        }, 20000);
+      })();
+    </script>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>
