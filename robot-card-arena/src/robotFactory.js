@@ -193,8 +193,35 @@ export function createRobot(def) {
     leg.add(box(0.3 * bulk, 0.14, 0.52, accent, 0, -1.0, 0.08));          // стопа
     return leg;
   }
-  parts.legL = buildLeg(-1);
-  parts.legR = buildLeg(1);
+  if (def.hover) {
+    // Парящий робот: ног нет, вместо них антиграв-диск, светящееся кольцо и сопло снизу
+    parts.legL = new THREE.Group();
+    parts.legL.position.set(-0.28 * bulk, 1.0, 0);
+    group.add(parts.legL);
+    parts.legR = new THREE.Group();
+    parts.legR.position.set(0.28 * bulk, 1.0, 0);
+    group.add(parts.legR);
+    group.add(cyl(0.55, 0.68, 0.2, 8, secondary, 0, 0.8, 0));
+    const hoverRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 6, 24), glowMat);
+    hoverRing.rotation.x = Math.PI / 2;
+    hoverRing.position.y = 0.64;
+    hoverRing.castShadow = true;
+    group.add(hoverRing);
+    const thruster = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.52, 6), glowMat);
+    thruster.rotation.x = Math.PI;
+    thruster.position.y = 0.42;
+    thruster.castShadow = true;
+    group.add(thruster);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      const finMesh = box(0.08, 0.2, 0.42, accent, Math.sin(a) * 0.64, 0.78, Math.cos(a) * 0.64);
+      finMesh.rotation.y = a;
+      group.add(finMesh);
+    }
+  } else {
+    parts.legL = buildLeg(-1);
+    parts.legR = buildLeg(1);
+  }
 
   // --- Отличительные детали силуэта (поле attachment в ROBOT_DEFS) ---
   switch (def.attachment) {
@@ -205,14 +232,16 @@ export function createRobot(def) {
       }
       break;
     }
-    case 'fin': {
-      const fin = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.58, 4), accent);
-      fin.position.set(0, 0.82, -0.03);
-      fin.rotation.x = -0.14;
-      fin.scale.set(0.32, 1, 1.35);
-      fin.castShadow = true;
-      head.add(fin);
-      head.add(box(0.045, 0.5, 0.045, glowMat, 0, 0.86, 0.2));
+    case 'satellites': {
+      // Два парящих спутника-шара по бокам корпуса на коротких штангах
+      for (const s of [-1, 1]) {
+        const rod = cyl(0.035, 0.035, 0.42, 5, joint, s * 0.82 * bulk, 0.82, -0.12);
+        rod.rotation.z = Math.PI / 2;
+        torso.add(rod);
+        torso.add(ball(0.17, secondary, s * 1.04 * bulk, 0.82, -0.12));
+        torso.add(ball(0.08, glowMat, s * 1.04 * bulk, 0.82, 0.08));
+        torso.add(ball(0.06, accent, s * 1.04 * bulk, 1.0, -0.12));
+      }
       break;
     }
     case 'stacks': {

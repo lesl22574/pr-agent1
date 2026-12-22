@@ -187,7 +187,8 @@ export const DECK_RECIPE = [
   ['doubleCharge', 2], ['fullReload', 1], ['adrenaline', 2],
 ].flatMap(([id, n]) => Array(n).fill(id));
 
-// weapons: 'cannon' | 'shield' | 'tesla' — внешний вид рук робота.
+// weapons: 'cannon' | 'shield' | 'tesla' | 'blades' | 'launcher' | 'hammer' | 'repair';
+// hover:true — робот парит без ног; attachment — деталь силуэта (rails, stacks, halo и др.).
 export const ROBOT_DEFS = [
   {
     id: 'striker', name: 'Штурмовик',
@@ -222,12 +223,12 @@ export const ROBOT_DEFS = [
     colors: { primary: 0x4a4f5e, secondary: 0x232733, accent: 0xffd23f, visor: 0xffb03a, glow: 0xffd23f },
   },
   {
-    id: 'wraith', name: 'Призрак',
-    title: 'Тень с клинками',
-    desc: 'Хрупкий и быстрый: атаки наносят +5 ед. урона, а в руках два клинка.',
-    hp: 85, maxEnergy: 3, scale: 0.94, bulk: 0.74, weapon: 'blades', attachment: 'fin',
-    bonus: { kind: 'damage', value: 5, label: 'Атаки +5' },
-    colors: { primary: 0x5b2ee5, secondary: 0x1d1830, accent: 0x38e1ff, visor: 0x9be8ff, glow: 0x38e1ff },
+    id: 'aether', name: 'Эфир',
+    title: 'Парящий разведчик',
+    desc: 'Робот без ног: парит на антиграв-диске с двумя спутниками. Энергия 4, атаки +2.',
+    hp: 90, maxEnergy: 4, scale: 0.98, bulk: 0.82, weapon: 'tesla', attachment: 'satellites', hover: true,
+    bonus: { kind: 'damage', value: 2, label: 'Атаки +2' },
+    colors: { primary: 0x9aa7c7, secondary: 0x2c2f45, accent: 0xff6ef5, visor: 0xffb6ff, glow: 0xff6ef5 },
   },
   {
     id: 'pyro', name: 'Вулкан',
