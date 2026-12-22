@@ -159,10 +159,14 @@ export class RobotCardGame {
 
     const isAttack = card.type === 'attack';
     const hits = isAttack ? (card.hits || 1) : 1;
+    // Бонус к следующей атаке применяется к первому удару, который попал:
+    // промах по уклонению в многоударной карте не сжигает усиление.
+    let bonusEligible = true;
 
     for (let hit = 0; hit < hits; hit++) {
       if (target.hp <= 0) break;
       let landed = false;
+      let hitOutcome = null;
       const willEvade = isAttack && target.evasion > 0;
       await this.scene.playAction({
         attackerSide: ownerSide,
@@ -172,11 +176,15 @@ export class RobotCardGame {
         targetWillEvade: willEvade,
         onImpact: () => {
           landed = true;
-          if (isAttack) return this.resolveHit(owner, target, card, targetSide, hit === 0);
+          if (isAttack) {
+            hitOutcome = this.resolveHit(owner, target, card, targetSide, bonusEligible);
+            return hitOutcome;
+          }
           this.applyNonAttack(owner, card, ownerSide);
           return null;
         },
       });
+      if (isAttack && hitOutcome && !hitOutcome.evaded) bonusEligible = false;
       if (!landed && !isAttack) this.applyNonAttack(owner, card, ownerSide);
       this.notify();
       await this.scene.wait(0.18);
@@ -190,8 +198,9 @@ export class RobotCardGame {
     }
   }
 
-  // Один удар: бонус к урону -> уклонение -> щит -> здоровье.
-  resolveHit(attacker, target, card, targetSide, isFirstHit) {
+  // Один удар: уклонение -> бонус к урону -> щит -> здоровье.
+  // applyBonus=true только для первого попавшего удара карты.
+  resolveHit(attacker, target, card, targetSide, applyBonus) {
     // Уклонение проверяем первым: промах не тратит бонус следующей атаки
     if (target.evasion > 0) {
       target.evasion--;
@@ -201,9 +210,14 @@ export class RobotCardGame {
     }
 
     let dmg = card.damage || 0;
-    if (isFirstHit) {
+    let bonusApplied = 0;
+    if (applyBonus) {
       if (attacker.def.bonus?.kind === 'damage') dmg += attacker.def.bonus.value;
-      if (attacker.nextBonus > 0) { dmg += attacker.nextBonus; attacker.nextBonus = 0; }
+      if (attacker.nextBonus > 0) {
+        bonusApplied = attacker.nextBonus;
+        dmg += attacker.nextBonus;
+        attacker.nextBonus = 0;
+      }
     }
 
     let hpLoss = dmg;
@@ -218,12 +232,13 @@ export class RobotCardGame {
     target.hp = Math.max(0, target.hp - hpLoss);
 
     const color = card.color || 0xffa03c;
+    const bonusText = bonusApplied ? `, усилитель атаки +${bonusApplied}` : '';
     if (hpLoss > 0) {
       this.cb.onFloatingText?.(targetSide, `-${hpLoss}`, hpLoss >= 25 ? 'big' : 'damage');
-      this.log(`«${card.name}»: ${hpLoss} ед. урона${blocked ? ` (щит поглотил ${blocked})` : ''}.`, 'hit');
+      this.log(`«${card.name}»: ${hpLoss} ед. урона${blocked ? ` (щит поглотил ${blocked})` : ''}${bonusText}.`, 'hit');
     } else {
       this.cb.onFloatingText?.(targetSide, `ЩИТ -${blocked}`, 'block');
-      this.log(`«${card.name}»: щит поглотил весь урон (${blocked}).`, 'hint');
+      this.log(`«${card.name}»: щит поглотил весь урон (${blocked}${bonusText}).`, 'hint');
     }
     void color;
     return { evaded: false, blocked, hpLoss, shieldLeft: target.shield };
