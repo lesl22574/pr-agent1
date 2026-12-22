@@ -55,7 +55,7 @@ export const LAMP_LIGHT = {
     }`,
   fragmentMain: `
     if (uNight > 0.01 || uBlast.w > 0.01) {
-      totalEmissiveRadiance += diffuseColor.rgb * lampLight(transformDirectionByInverseViewMatrix(normal, viewMatrix));
+      totalEmissiveRadiance += diffuseColor.rgb * lampLight(inverseTransformDirection(normal, viewMatrix));
     }`,
 };
 
@@ -127,7 +127,7 @@ export function createLowPolyMaterial({ sway = false, cutaway = null, ...params 
         if (vGlow.z > 0.0) {
           // Простое отражение неба вместо дорогой карты окружения
           vec3 eye = normalize(vViewPosition);
-          vec3 bounce = transformDirectionByInverseViewMatrix(reflect(-eye, normal), viewMatrix);
+          vec3 bounce = inverseTransformDirection(reflect(-eye, normal), viewMatrix);
           float rim = 0.08 + 0.92 * pow(1.0 - abs(dot(normal, eye)), 4.0);
           totalEmissiveRadiance += mix(uSkyLow, uSkyTop, smoothstep(-0.1, 0.8, bounce.y)) * rim * vGlow.z;
         }`,

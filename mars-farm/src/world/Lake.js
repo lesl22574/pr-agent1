@@ -93,7 +93,7 @@ export class Lake {
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
           vec3 eye = normalize(vViewPosition);
-          vec3 bounce = transformDirectionByInverseViewMatrix(reflect(-eye, normal), viewMatrix);
+          vec3 bounce = inverseTransformDirection(reflect(-eye, normal), viewMatrix);
           float rim = 0.06 + 0.94 * pow(1.0 - abs(dot(normal, eye)), 4.0);
           totalEmissiveRadiance += mix(uSkyLow, uSkyTop, smoothstep(0.0, 0.8, bounce.y)) * rim * 0.7;
           totalEmissiveRadiance += uSunColor * pow(max(dot(bounce, uSunDir), 0.0), 90.0) * 0.8 * uSunPower;`,

@@ -1,6 +1,9 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 /** Мягкое затемнение по краям кадра и чуть более сочные цвета. */
 const GradeShader = {
@@ -49,10 +52,10 @@ export class Stage {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 900);
 
+    // WebGL 2 — полноценный режим; если его нет, three.js сам откатывается на WebGL 1
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
-      outputBufferType: THREE.HalfFloatType,
     });
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.shadowMap.enabled = true;
@@ -61,8 +64,19 @@ export class Stage {
     this.canvas.className = 'scene';
     container.prepend(this.canvas);
 
+    // Кадр рисуется в промежуточный буфер; на WebGL 1 без half-float — обычный буфер
+    const hdr = this.renderer.capabilities.isWebGL2 || this.renderer.extensions.has('EXT_color_buffer_half_float');
+    const target = new THREE.WebGLRenderTarget(1, 1, {
+      type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType,
+      samples: this.renderer.capabilities.isWebGL2 ? 4 : 0,
+    });
+    this.composer = new EffectComposer(this.renderer, target);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.55, 0.95);
     this.grade = new ShaderPass(GradeShader);
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(this.grade);
+    this.composer.addPass(new OutputPass());
 
     this.#frames = { time: 0, count: 0, calm: 0 };
     this.setQuality('auto');
@@ -83,7 +97,7 @@ export class Stage {
   #apply(level) {
     this.level = level;
     this.quality = QUALITY[level];
-    this.renderer.setEffects(this.quality.bloom ? [this.bloom, this.grade] : [this.grade]);
+    this.bloom.enabled = this.quality.bloom;
     this.onQuality?.(this.quality);
     this.resize();
   }
@@ -91,8 +105,11 @@ export class Stage {
   resize() {
     const { clientWidth: w, clientHeight: h } = this.container;
     if (!w || !h) return;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.quality.pixelRatio));
+    const ratio = Math.min(devicePixelRatio, this.quality.pixelRatio);
+    this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
+    this.composer.setPixelRatio(ratio);
+    this.composer.setSize(w, h);
     this.camera.aspect = w / h;
     // На узком экране раскрываем угол обзора, чтобы ферма помещалась целиком
     this.camera.fov = this.camera.aspect < 1 ? FOV + (1 - this.camera.aspect) * 24 : FOV;
@@ -100,7 +117,7 @@ export class Stage {
   }
 
   render(realDt) {
-    this.renderer.render(this.scene, this.camera);
+    this.composer.render(realDt);
     if (this.#auto) this.#adapt(realDt);
   }
 

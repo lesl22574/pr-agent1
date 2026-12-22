@@ -1,4 +1,4 @@
-import { Timer } from 'three';
+import { Clock } from 'three';
 import { Game } from './Game.js';
 import { clamp } from './core/math.js';
 import { applyDevParams } from './dev.js';
@@ -7,7 +7,7 @@ const container = document.querySelector('#game');
 
 function showNoWebGL(reason = '') {
   container.innerHTML = `<div class="no-webgl">
-    <p><strong>Игре нужна графика WebGL 2.</strong></p>
+    <p><strong>Игре нужна трёхмерная графика WebGL.</strong></p>
     <p>Откройте её в свежей версии Chrome, Firefox, Safari или Edge.
     Если браузер уже новый, включите аппаратное ускорение в настройках и обновите драйвер видеокарты.</p>
     ${reason ? `<p class="no-webgl-note">${reason}</p>` : ''}
@@ -16,8 +16,8 @@ function showNoWebGL(reason = '') {
 
 let game = null;
 try {
-  const supported = !!document.createElement('canvas').getContext('webgl2');
-  if (!supported) throw new Error('webgl2 unavailable');
+  const probe = document.createElement('canvas');
+  if (!probe.getContext('webgl2') && !probe.getContext('webgl')) throw new Error('webgl unavailable');
   game = new Game(container);
 } catch (error) {
   showNoWebGL(`Причина: ${error.message}`);
@@ -25,11 +25,10 @@ try {
 
 if (game) {
   applyDevParams(game);
-  const timer = new Timer();
-  timer.connect(document); // пока вкладка скрыта, время не копится
-  game.stage.renderer.setAnimationLoop((now) => {
-    timer.update(now);
-    const dt = timer.getDelta(); // в самом первом кадре бывает меньше нуля
+  const clock = new Clock();
+  game.stage.renderer.setAnimationLoop(() => {
+    // Пока вкладка скрыта, кадры не приходят, поэтому время не копится; большие скачки обрезаем
+    const dt = clock.getDelta();
     game.tick(clamp(dt, 0, 0.1));
     game.render(dt);
   });
