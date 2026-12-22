@@ -1,0 +1,95 @@
+/**
+ * Постройки. Ключ — это id; по нему же ищется 3D-модель в models/buildings.js.
+ *
+ * plot    — тип площадки: 'dome' (большая) или 'module' (малая)
+ * stage   — этап озеленения, на котором открывается
+ * levels  — уровни по порядку; price — цена постройки или улучшения до этого уровня,
+ *           effects — итоговое действие здания на этом уровне
+ *
+ * Доступные effects:
+ *   solar       выработка энергии при ярком солнце, в секунду
+ *   power       постоянный расход энергии, в секунду
+ *   nightPower  дополнительный расход в темноте, в секунду
+ *   water       добыча воды, в секунду
+ *   energyCap, waterCap   прибавка к вместимости
+ *   orderSlots, rewardBonus   дополнительные заказы и надбавка к награде
+ *   beds, growth, autoWater   грядки, ускорение роста и автополив (для куполов)
+ */
+export const BUILDINGS = {
+  dome: {
+    name: 'Купол-теплица',
+    note: 'Девять грядок в тепле и под стеклом.',
+    plot: 'dome',
+    stage: 1,
+    levels: [
+      { price: 220, text: '9 грядок', effects: { beds: 9, growth: 1, power: 0.14, nightPower: 0.2 } },
+      {
+        price: 180,
+        text: 'Дрон сам поливает грядки',
+        effects: { beds: 9, growth: 1, autoWater: true, power: 0.2, nightPower: 0.2 },
+      },
+      {
+        price: 420,
+        text: 'Лампы роста: урожай зреет на 35% быстрее',
+        effects: { beds: 9, growth: 1.35, autoWater: true, power: 0.26, nightPower: 0.28 },
+      },
+    ],
+  },
+  solar: {
+    name: 'Солнечные панели',
+    note: 'Поворачиваются за солнцем и заряжают батареи днём.',
+    plot: 'module',
+    stage: 0,
+    levels: [
+      { price: 55, text: '+1,8 энергии в секунду днём', effects: { solar: 1.8 } },
+      { price: 90, text: '+3,2 энергии в секунду днём', effects: { solar: 3.2 } },
+      { price: 160, text: '+5 энергии в секунду днём', effects: { solar: 5 } },
+    ],
+  },
+  drill: {
+    name: 'Ледобур',
+    note: 'Достаёт подземный лёд и превращает его в воду.',
+    plot: 'module',
+    stage: 0,
+    levels: [
+      { price: 80, text: '+0,32 воды в секунду', effects: { water: 0.32, power: 0.35 } },
+      { price: 120, text: '+0,6 воды в секунду', effects: { water: 0.6, power: 0.55 } },
+      { price: 210, text: '+1 вода в секунду', effects: { water: 1, power: 0.8 } },
+    ],
+  },
+  battery: {
+    name: 'Аккумуляторы',
+    note: 'Хранят солнечный день для тёплой ночи.',
+    plot: 'module',
+    stage: 1,
+    levels: [
+      { price: 70, text: '+60 к запасу энергии', effects: { energyCap: 60 } },
+      { price: 110, text: '+140 к запасу энергии', effects: { energyCap: 140 } },
+      { price: 180, text: '+260 к запасу энергии', effects: { energyCap: 260 } },
+    ],
+  },
+  tank: {
+    name: 'Водный бак',
+    note: 'Держит запас воды для больших посадок.',
+    plot: 'module',
+    stage: 1,
+    levels: [
+      { price: 60, text: '+40 к запасу воды', effects: { waterCap: 40 } },
+      { price: 95, text: '+90 к запасу воды', effects: { waterCap: 90 } },
+      { price: 160, text: '+170 к запасу воды', effects: { waterCap: 170 } },
+    ],
+  },
+  antenna: {
+    name: 'Антенна связи',
+    note: 'Рассказывает о ферме всем поселениям.',
+    plot: 'module',
+    stage: 2,
+    levels: [
+      { price: 140, text: 'Ещё 1 заказ и +10% к наградам', effects: { orderSlots: 1, rewardBonus: 0.1, power: 0.1 } },
+      { price: 200, text: 'Ещё 1 заказ и +20% к наградам', effects: { orderSlots: 1, rewardBonus: 0.2, power: 0.14 } },
+      { price: 320, text: 'Ещё 1 заказ и +35% к наградам', effects: { orderSlots: 1, rewardBonus: 0.35, power: 0.2 } },
+    ],
+  },
+};
+
+export const BUILDING_IDS = Object.keys(BUILDINGS);
