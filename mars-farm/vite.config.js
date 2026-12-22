@@ -1,8 +1,10 @@
+import { copyFileSync, rmSync } from 'node:fs';
 import { defineConfig } from 'vite';
 
 /**
- * Складывает всю игру в один файл dist/index.html.
- * Его можно открыть двойным щелчком, отправить другу или выложить на любой хостинг.
+ * Складывает всю игру в один файл.
+ * Исходная страница app.html собирается в dist/index.html и копируется в корень проекта как index.html:
+ * его можно открыть двойным щелчком, загрузить на любой хостинг или на Яндекс Игры как есть.
  */
 function singleFile() {
   return {
@@ -10,7 +12,7 @@ function singleFile() {
     apply: 'build',
     enforce: 'post',
     generateBundle(_options, bundle) {
-      const html = bundle['index.html'];
+      const html = bundle['app.html'];
       for (const [name, file] of Object.entries(bundle)) {
         if (name.endsWith('.js')) {
           const code = file.code.replaceAll('</script', '<\\/script');
@@ -27,6 +29,13 @@ function singleFile() {
         }
       }
     },
+    closeBundle() {
+      // Rolldown не даёт переименовывать файлы в bundle, поэтому переносим результат здесь
+      const built = new URL('./dist/app.html', import.meta.url);
+      copyFileSync(built, new URL('./dist/index.html', import.meta.url));
+      copyFileSync(built, new URL('./index.html', import.meta.url));
+      rmSync(built);
+    },
   };
 }
 
@@ -40,7 +49,10 @@ export default defineConfig({
     assetsInlineLimit: Number.MAX_SAFE_INTEGER,
     chunkSizeWarningLimit: 2000,
     modulePreload: false,
-    rolldownOptions: { output: { codeSplitting: false } },
+    rolldownOptions: {
+      input: 'app.html',
+      output: { codeSplitting: false },
+    },
   },
   plugins: [singleFile()],
 });
