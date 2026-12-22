@@ -1,0 +1,110 @@
+:root {
+  --panel: rgba(17, 20, 46, 0.76);
+  --line: rgba(146, 164, 255, 0.24);
+  --text: #eef1ff;
+  --muted: #a6aedb;
+  --player: #35e0ff;
+  --enemy: #ff4d6d;
+  --card-w: clamp(96px, min(11.5vw, 19.5vh), 172px);
+  --font-title: 'Russo One', 'Exo 2', system-ui, sans-serif;
+  --font-body: 'Exo 2', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  color: var(--text);
+  font-family: var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+button:focus-visible,
+.intent:focus-visible {
+  outline: 3px solid #ffe27a;
+  outline-offset: 3px;
+}
+
+kbd {
+  font: 600 0.85em var(--font-body);
+  border: 1px solid var(--line);
+  border-bottom-width: 3px;
+  border-radius: 5px;
+  padding: 0 0.45em;
+}
+
+.panel {
+  position: relative;
+  pointer-events: auto;
+  background: linear-gradient(180deg, rgba(30, 34, 76, 0.94), rgba(14, 16, 38, 0.94));
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  padding: 26px 30px;
+}
+
+.icon-button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  transition: transform 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.icon-button:hover {
+  transform: translateY(-2px);
+  border-color: #8ea2ff;
+}
+
+.icon-button svg {
+  width: 19px;
+  height: 19px;
+}
+
+.icon-button--active {
+  color: #ffe27a;
+  border-color: #ffe27a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.5s !important;
+  }
+}

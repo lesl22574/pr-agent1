@@ -1,0 +1,22 @@
+{
+  "name": "robot-arena",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Стальная Арена — карточные бои роботов: 2D-карты и 3D low poly на three.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test",
+    "balance": "node tests/balance.js"
+  },
+  "dependencies": {
+    "@fontsource/exo-2": "^5.3.1",
+    "@fontsource/russo-one": "^5.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.5"
+  }
+}
