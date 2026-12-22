@@ -435,7 +435,7 @@ export class RobotArenaScene {
   addShake(amount) { this.shake = Math.min(0.55, this.shake + amount); }
 
   // ---------------- Боевые постановки ----------------
-  async playAction({ attackerSide, card, onImpact, hitIndex = 0, totalHits = 1 }) {
+  async playAction({ attackerSide, card, onImpact, hitIndex = 0, totalHits = 1, targetWillEvade = false }) {
     const targetSide = this.otherSide(attackerSide);
     const atk = this.rigs[attackerSide];
     const tgt = this.rigs[targetSide];
@@ -469,24 +469,28 @@ export class RobotArenaScene {
         if (id === 'laser') {
           // Лазерный выстрел: мгновенный тонкий луч
           this.sound.shot();
+          const dodgePromise = targetWillEvade ? this.evadeReaction(targetSide, attackerSide) : null;
           this.effects.beam(from, to, color, 0.055, 0.16);
-          onImpact?.();
-          this.reaction(targetSide, attackerSide, color, 0.85);
-          await this.wait(0.14);
+          const outcome = onImpact?.();
+          this.hitOutcome(targetSide, attackerSide, color, 0.85, outcome, to);
+          if (dodgePromise) await dodgePromise;
+          await this.wait(0.1);
         } else if (id === 'railgun') {
           // Рельсотрон: широкий пробивающий луч с искрами вдоль линии огня
           this.sound.heavy();
           this.sound.shot();
           this.addShake(0.18);
+          const dodgePromise = targetWillEvade ? this.evadeReaction(targetSide, attackerSide) : null;
           this.effects.beam(from, to, color, 0.13, 0.3);
           this.effects.beam(from, to, 0xffffff, 0.045, 0.38);
           for (const t of [0.3, 0.55, 0.8]) {
             const mid = from.clone().lerp(to, t);
             this.effects.burst(mid, { color, count: 5, speed: 0.9, size: 0.06, life: 0.35, gravity: 0 });
           }
-          onImpact?.();
-          this.reaction(targetSide, attackerSide, color, 1.45);
-          await this.wait(0.24);
+          const outcome = onImpact?.();
+          this.hitOutcome(targetSide, attackerSide, color, 1.45, outcome, to);
+          if (dodgePromise) await dodgePromise;
+          await this.wait(0.18);
         } else {
           // Снаряды: пушка летит навесом, крио-заряд — пологой дугой, очереди — быстро и попеременно
           const isHeavy = id === 'cannon';
@@ -494,13 +498,16 @@ export class RobotArenaScene {
           const speed = isHeavy ? 7.5 : id === 'cryo' ? 9 : id === 'fan' ? 16 : rapid ? 15 : 13;
           const size = isHeavy ? 0.24 : rapid ? 0.11 : 0.14;
           const arc = isHeavy ? 1.25 : id === 'cryo' ? 0.4 : 0;
-          await this.effects.projectile(from, to, { color, speed, size, arc });
-          onImpact?.();
-          if (id === 'cryo') {
+          const flight = this.effects.projectile(from, to, { color, speed, size, arc });
+          const dodgePromise = targetWillEvade ? this.evadeReaction(targetSide, attackerSide) : null;
+          await flight;
+          const outcome = onImpact?.();
+          if (id === 'cryo' && !outcome?.evaded) {
             this.effects.burst(to, { color: 0xbdf3ff, count: 26, speed: 2.2, size: 0.09, life: 0.85, gravity: 1.6 });
             this.effects.ring(this.baseWorld(targetSide), 0x7ddcff, 1.8, 0.5);
           }
-          this.reaction(targetSide, attackerSide, color, isHeavy ? 1.6 : id === 'cryo' ? 1.05 : 1);
+          this.hitOutcome(targetSide, attackerSide, color, isHeavy ? 1.6 : id === 'cryo' ? 1.05 : 1, outcome, to);
+          if (dodgePromise) await dodgePromise;
         }
 
         await this.tween(0.24, (k) => {
@@ -513,6 +520,8 @@ export class RobotArenaScene {
         this.sound.melee();
         const start = atk.group.position.clone();
         const targetPos = tgt.group.position.clone();
+        const originalHitPos = this.chestWorld(targetSide);
+        const dodgePromise = targetWillEvade ? this.evadeReaction(targetSide, attackerSide) : null;
         const dir = new THREE.Vector3().subVectors(targetPos, start).normalize();
         const near = targetPos.clone().addScaledVector(dir, -1.9);
         near.y = start.y;
@@ -529,11 +538,13 @@ export class RobotArenaScene {
           }),
           this.wait(0.05),
         ]);
-        const hitPos = this.chestWorld(targetSide);
-        onImpact?.();
-        this.effects.impact(hitPos, color, 1.25);
-        this.sound.hit();
-        this.reaction(targetSide, attackerSide, color, 1.3);
+        const outcome = onImpact?.();
+        if (!outcome?.evaded && !(outcome && outcome.hpLoss === 0 && outcome.blocked > 0)) {
+          this.effects.impact(originalHitPos, color, 1.25);
+          this.sound.hit();
+        }
+        this.hitOutcome(targetSide, attackerSide, color, 1.3, outcome, originalHitPos);
+        if (dodgePromise) await dodgePromise;
         await Promise.all([
           this.tween(0.34, (k) => {
             atk.group.position.lerpVectors(near, start, k);
@@ -569,19 +580,29 @@ export class RobotArenaScene {
       } else if (fx === 'dodge') {
         this.sound.buff();
         const start = atk.group.position.clone();
-        const hopDir = new THREE.Vector3(attackerSide === 'player' ? -0.55 : 0.55, 0, 0.75);
-        await this.tween(0.32, (k) => {
-          atk.group.position.copy(start).addScaledVector(hopDir, Math.sin(k * Math.PI * 0.5));
-          atk.group.position.y = start.y + Math.sin(k * Math.PI) * 0.5;
+        // Заметный рывок в сторону от соперника и к зрителю, с наклоном корпуса и следом из искр
+        const hopDir = new THREE.Vector3(attackerSide === 'player' ? -1.15 : 1.15, 0, 0.95);
+        const dest = start.clone().add(hopDir);
+        const lean = attackerSide === 'player' ? 0.3 : -0.3;
+        await this.tween(0.3, (k) => {
+          atk.group.position.lerpVectors(start, dest, k);
+          atk.group.position.y = start.y + Math.sin(k * Math.PI) * 0.38;
+          atk.parts.torso.rotation.z = lean * Math.sin(k * Math.PI);
         });
-        atk.effects?.burst;
+        for (const t of [0.25, 0.5, 0.75]) {
+          const ghostPos = start.clone().lerp(dest, t);
+          ghostPos.y += 1.1;
+          this.effects.burst(ghostPos, { color, count: 5, speed: 0.7, size: 0.06, life: 0.4, gravity: 0 });
+        }
         this.effects.burst(this.baseWorld(attackerSide), { color, count: 12, speed: 1.5, size: 0.06, life: 0.45, gravity: 0 });
         onImpact?.();
-        await this.tween(0.3, (k) => {
-          atk.group.position.lerpVectors(start.clone().addScaledVector(hopDir, 1), start, k);
-          atk.group.position.y = start.y + Math.sin((1 - k) * Math.PI) * 0.15;
+        await this.tween(0.34, (k) => {
+          atk.group.position.lerpVectors(dest, start, k);
+          atk.group.position.y = start.y + Math.sin((1 - k) * Math.PI) * 0.14;
+          atk.parts.torso.rotation.z = lean * (1 - k) * 0.5;
         });
         atk.group.position.copy(start);
+        atk.parts.torso.rotation.z = 0;
       } else {
         // buff и прочие поддерживающие эффекты
         this.sound.buff();
@@ -598,6 +619,52 @@ export class RobotArenaScene {
       atk.group.position.y = atk.baseY;
     }
     await this.wait(0.12);
+  }
+
+  // Цель с зарядом уклонения уходит с линии удара в сторону и к зрителю:
+  // снаряд/луч проходит по прежней точке, робот остаётся невредимым.
+  async evadeReaction(targetSide, attackerSide) {
+    const tgt = this.rigs[targetSide];
+    if (!tgt) return;
+    tgt.isActing = true;
+    tgt.flash = Math.max(tgt.flash, 0.25);
+    const start = tgt.group.position.clone();
+    const away = start.clone().sub(POSITIONS[attackerSide]).setY(0).normalize();
+    const dest = start.clone().addScaledVector(away, 0.5).add(new THREE.Vector3(0, 0, 1.05));
+    const lean = targetSide === 'player' ? 0.24 : -0.24;
+    try {
+      await this.tween(0.18, (k) => {
+        tgt.group.position.lerpVectors(start, dest, k);
+        tgt.group.position.y = start.y + Math.sin(k * Math.PI) * 0.32;
+        tgt.parts.torso.rotation.z = lean * k;
+      });
+      this.effects.burst(this.baseWorld(targetSide), { color: 0x7dffce, count: 10, speed: 1.3, size: 0.06, life: 0.45, gravity: 0 });
+      await this.tween(0.34, (k) => {
+        tgt.group.position.lerpVectors(dest, start, k);
+        tgt.group.position.y = start.y + Math.sin(k * Math.PI) * 0.12;
+        tgt.parts.torso.rotation.z = lean * (1 - k);
+      });
+    } finally {
+      tgt.group.position.copy(start);
+      tgt.parts.torso.rotation.z = 0;
+      tgt.isActing = false;
+    }
+    await this.wait(0.08);
+  }
+
+  // Итог удара из правил игры определяет реакцию цели:
+  // промах — свист по воздуху, полный блок щитом — вспышка барьера, попадание — отброс.
+  hitOutcome(targetSide, attackerSide, color, power, outcome, hitPos) {
+    if (outcome?.evaded) {
+      this.effects.burst(hitPos, { color: 0xaac8ff, count: 7, speed: 1.2, size: 0.06, life: 0.35, gravity: 0 });
+      return;
+    }
+    if (outcome && outcome.hpLoss === 0 && outcome.blocked > 0) {
+      if (outcome.shieldLeft <= 0) this.shieldBlockFx(targetSide, color);
+      this.addShake(0.05 * power);
+      return;
+    }
+    this.reaction(targetSide, attackerSide, color, power);
   }
 
   // Реакция цели: вспышка, отброс, тряска камеры. Не ждём полного возврата.

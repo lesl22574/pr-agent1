@@ -163,15 +163,18 @@ export class RobotCardGame {
     for (let hit = 0; hit < hits; hit++) {
       if (target.hp <= 0) break;
       let landed = false;
+      const willEvade = isAttack && target.evasion > 0;
       await this.scene.playAction({
         attackerSide: ownerSide,
         card,
         hitIndex: hit,
         totalHits: hits,
+        targetWillEvade: willEvade,
         onImpact: () => {
           landed = true;
-          if (isAttack) this.resolveHit(owner, target, card, targetSide, hit === 0);
-          else this.applyNonAttack(owner, card, ownerSide);
+          if (isAttack) return this.resolveHit(owner, target, card, targetSide, hit === 0);
+          this.applyNonAttack(owner, card, ownerSide);
+          return null;
         },
       });
       if (!landed && !isAttack) this.applyNonAttack(owner, card, ownerSide);
@@ -189,17 +192,18 @@ export class RobotCardGame {
 
   // Один удар: бонус к урону -> уклонение -> щит -> здоровье.
   resolveHit(attacker, target, card, targetSide, isFirstHit) {
-    let dmg = card.damage || 0;
-    if (isFirstHit) {
-      if (attacker.def.bonus?.kind === 'damage') dmg += attacker.def.bonus.value;
-      if (attacker.nextBonus > 0) { dmg += attacker.nextBonus; attacker.nextBonus = 0; }
-    }
-
+    // Уклонение проверяем первым: промах не тратит бонус следующей атаки
     if (target.evasion > 0) {
       target.evasion--;
       this.log(`«${card.name}»: цель уходит от удара!`, 'hint');
       this.cb.onFloatingText?.(targetSide, 'МИМО', 'miss');
-      return;
+      return { evaded: true, blocked: 0, hpLoss: 0, shieldLeft: target.shield };
+    }
+
+    let dmg = card.damage || 0;
+    if (isFirstHit) {
+      if (attacker.def.bonus?.kind === 'damage') dmg += attacker.def.bonus.value;
+      if (attacker.nextBonus > 0) { dmg += attacker.nextBonus; attacker.nextBonus = 0; }
     }
 
     let hpLoss = dmg;
@@ -222,6 +226,7 @@ export class RobotCardGame {
       this.log(`«${card.name}»: щит поглотил весь урон (${blocked}).`, 'hint');
     }
     void color;
+    return { evaded: false, blocked, hpLoss, shieldLeft: target.shield };
   }
 
   applyNonAttack(owner, card, ownerSide) {
