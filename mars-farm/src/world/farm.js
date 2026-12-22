@@ -1,0 +1,184 @@
+import * as THREE from 'three';
+import { CONFIG, COLORS } from '../config.js';
+import { CROPS } from '../data/crops.js';
+
+// Грядки: сетка plots, состояния empty → growing → ready.
+// Визуал культуры строится из примитивов и растёт по мере прогресса.
+
+const soilMat = new THREE.MeshStandardMaterial({ color: COLORS.soil, roughness: 1, flatShading: true });
+const soilWetMat = new THREE.MeshStandardMaterial({ color: COLORS.soilWet, roughness: 1, flatShading: true });
+const stemMat = new THREE.MeshStandardMaterial({ color: 0x4c8a3a, roughness: 0.9, flatShading: true });
+
+export class Plot {
+  constructor(index, x, z, size) {
+    this.index = index;
+    this.x = x; this.z = z; this.size = size;
+    this.state = 'empty'; // empty | growing | ready
+    this.cropId = null;
+    this.progress = 0;    // 0..1
+    this.group = new THREE.Group();
+    this.group.position.set(x, 0, z);
+
+    // Почва
+    this.soil = new THREE.Mesh(new THREE.BoxGeometry(size, 0.32, size), soilMat);
+    this.soil.position.y = 0.16;
+    this.soil.receiveShadow = true;
+    this.soil.castShadow = true;
+    this.soil.userData.plot = this;
+    this.group.add(this.soil);
+
+    // Бортики
+    const edgeMat = new THREE.MeshStandardMaterial({ color: 0x8a5a34, roughness: 1, flatShading: true });
+    const t = 0.12, h = 0.42;
+    const mk = (w, d, px, pz) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), edgeMat);
+      m.position.set(px, h / 2, pz); m.castShadow = true; m.receiveShadow = true;
+      this.group.add(m);
+    };
+    mk(size + t, t, 0, -size / 2); mk(size + t, t, 0, size / 2);
+    mk(t, size, -size / 2, 0); mk(t, size, size / 2, 0);
+
+    // Подсветка при наведении
+    this.highlight = new THREE.Mesh(
+      new THREE.BoxGeometry(size + 0.25, 0.06, size + 0.25),
+      new THREE.MeshBasicMaterial({ color: 0xffc36b, transparent: true, opacity: 0, depthWrite: false })
+    );
+    this.highlight.position.y = 0.36;
+    this.group.add(this.highlight);
+
+    // Индикатор готовности (звёздочка над урожаем)
+    this.readyMark = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.22, 0),
+      new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0xffaa00, emissiveIntensity: 1.4, flatShading: true })
+    );
+    this.readyMark.position.y = 1.6;
+    this.readyMark.visible = false;
+    this.group.add(this.readyMark);
+
+    this.cropGroup = null;
+  }
+
+  plant(cropId) {
+    this.cropId = cropId;
+    this.state = 'growing';
+    this.progress = 0;
+    this.soil.material = soilWetMat;
+    this.buildCrop();
+  }
+
+  buildCrop() {
+    if (this.cropGroup) this.group.remove(this.cropGroup);
+    const crop = CROPS[this.cropId];
+    const g = new THREE.Group();
+    const fruitMat = new THREE.MeshStandardMaterial({ color: crop.color, roughness: 0.55, flatShading: true });
+    const leafMat = new THREE.MeshStandardMaterial({ color: crop.leaf, roughness: 0.9, flatShading: true });
+
+    const add = (mesh, x, y, z, s = 1) => {
+      mesh.position.set(x, y, z); mesh.scale.setScalar(s);
+      mesh.castShadow = true;
+      g.add(mesh); return mesh;
+    };
+
+    if (this.cropId === 'potato') {
+      // Куст + клубни
+      add(new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.7, 7), leafMat), 0, 0.55, 0);
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), fruitMat), 0.35, 0.4, 0.2, 0.9);
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), fruitMat), -0.3, 0.38, -0.15, 0.8);
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), fruitMat), 0.1, 0.36, -0.35, 0.75);
+    } else if (this.cropId === 'tomato') {
+      // Стебель + плоды
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 1.0, 6), stemMat), 0, 0.8, 0);
+      add(new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.55, 7), leafMat), 0, 1.25, 0);
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), fruitMat), 0.4, 0.85, 0.15);
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), fruitMat), -0.38, 0.7, 0.2);
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), fruitMat), 0.05, 0.6, -0.4);
+    } else {
+      // Тыква: большая круглая + лоза
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), fruitMat), 0, 0.55, 0);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.3, 6), stemMat), 0, 1.1, 0);
+      add(new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.07, 6, 12), leafMat), 0.55, 0.35, 0.3);
+    }
+
+    this.cropGroup = g;
+    this.group.add(g);
+    this.updateVisual(0);
+  }
+
+  update(dt, growSpeed = 1) {
+    if (this.state === 'growing') {
+      const crop = CROPS[this.cropId];
+      this.progress = Math.min(1, this.progress + (dt * growSpeed) / crop.growTime);
+      if (this.progress >= 1) {
+        this.state = 'ready';
+        this.readyMark.visible = true;
+      }
+      this.updateVisual(this.progress);
+    }
+    if (this.readyMark.visible) {
+      this.readyMark.rotation.y += dt * 3;
+      this.readyMark.position.y = 1.6 + Math.sin(performance.now() * 0.004 + this.index) * 0.12;
+    }
+  }
+
+  updateVisual(p) {
+    if (!this.cropGroup) return;
+    const s = 0.15 + p * 0.85;
+    this.cropGroup.scale.setScalar(s);
+    this.cropGroup.visible = p > 0.02;
+  }
+
+  harvest() {
+    const crop = CROPS[this.cropId];
+    this.state = 'empty';
+    this.cropId = null;
+    this.progress = 0;
+    this.soil.material = soilMat;
+    this.readyMark.visible = false;
+    if (this.cropGroup) { this.group.remove(this.cropGroup); this.cropGroup = null; }
+    return crop;
+  }
+
+  setHighlight(on) {
+    this.highlight.material.opacity = on ? 0.45 : 0;
+  }
+
+  describe() {
+    if (this.state === 'empty') return 'Пустая грядка — кликните, чтобы посадить';
+    const crop = CROPS[this.cropId];
+    if (this.state === 'growing') {
+      const pct = Math.round(this.progress * 100);
+      return `<strong>${crop.emoji} ${crop.name}</strong> · растёт… ${pct}%`;
+    }
+    return `<strong>${crop.emoji} ${crop.name}</strong> готов к сбору! Кликните`;
+  }
+}
+
+export class Farm {
+  constructor(scene) {
+    this.plots = [];
+    const n = CONFIG.gridSize;
+    const step = CONFIG.plotSize + CONFIG.plotGap;
+    const half = (n - 1) * step / 2;
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        const plot = new Plot(i * n + j, i * step - half, j * step - half, CONFIG.plotSize);
+        this.plots.push(plot);
+        scene.add(plot.group);
+      }
+    }
+    this.group = new THREE.Group();
+  }
+
+  update(dt, growSpeed) {
+    for (const p of this.plots) p.update(dt, growSpeed);
+  }
+
+  plotAt(object) {
+    let o = object;
+    while (o) {
+      if (o.userData && o.userData.plot) return o.userData.plot;
+      o = o.parent;
+    }
+    return null;
+  }
+}

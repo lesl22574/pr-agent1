@@ -1,0 +1,106 @@
+import { CROPS, CROP_LIST } from '../data/crops.js';
+
+// Интерфейс: ресурсы, карточки культур, тултип, тосты, кнопки.
+export class HUD {
+  constructor(game) {
+    this.game = game;
+    this.el = {
+      credits: document.getElementById('res-credits'),
+      water: document.getElementById('res-water'),
+      oxygen: document.getElementById('res-oxygen'),
+      day: document.getElementById('res-day'),
+      tooltip: document.getElementById('tooltip'),
+      cards: document.getElementById('crop-cards'),
+      toasts: document.getElementById('toasts'),
+      help: document.getElementById('help'),
+      pauseBtn: document.getElementById('btn-pause'),
+      speedBtn: document.getElementById('btn-speed'),
+    };
+    this.buildCards();
+    this.bindButtons();
+    this.refresh();
+  }
+
+  buildCards() {
+    this.el.cards.innerHTML = '';
+    for (const crop of CROP_LIST) {
+      const btn = document.createElement('button');
+      btn.className = 'crop-card' + (crop.id === this.game.selectedCrop ? ' selected' : '');
+      btn.dataset.crop = crop.id;
+      btn.innerHTML = `
+        <span class="emoji">${crop.emoji}</span>
+        <span>
+          <span class="name">${crop.name}</span><br />
+          <span class="meta">${crop.desc}<br />🪙 ${crop.cost} · 💧 ${crop.water} → +🪙 ${crop.reward}</span>
+        </span>`;
+      btn.addEventListener('click', () => {
+        this.game.selectedCrop = crop.id;
+        this.el.cards.querySelectorAll('.crop-card').forEach(c =>
+          c.classList.toggle('selected', c.dataset.crop === crop.id));
+      });
+      this.el.cards.appendChild(btn);
+    }
+  }
+
+  bindButtons() {
+    this.el.pauseBtn.addEventListener('click', () => {
+      this.game.paused = !this.game.paused;
+      this.el.pauseBtn.textContent = this.game.paused ? '▶' : '⏸';
+      this.toast(this.game.paused ? 'Пауза' : 'Продолжаем');
+    });
+    this.el.speedBtn.addEventListener('click', () => {
+      this.game.speed = this.game.speed === 1 ? 2 : this.game.speed === 2 ? 4 : 1;
+      this.el.speedBtn.textContent = this.game.speed + '×';
+    });
+    document.getElementById('btn-help').addEventListener('click', () => this.el.help.classList.remove('hidden'));
+    document.getElementById('btn-close-help').addEventListener('click', () => this.el.help.classList.add('hidden'));
+    this.el.help.addEventListener('click', (e) => { if (e.target === this.el.help) this.el.help.classList.add('hidden'); });
+  }
+
+  refresh() {
+    const g = this.game;
+    this.el.credits.textContent = Math.floor(g.credits);
+    this.el.water.textContent = Math.floor(g.water);
+    this.el.oxygen.textContent = Math.floor(g.oxygen);
+    this.el.day.textContent = `День ${g.day}`;
+    // Карточки недоступных культур приглушаем
+    this.el.cards.querySelectorAll('.crop-card').forEach(card => {
+      const crop = CROPS[card.dataset.crop];
+      card.classList.toggle('disabled', g.credits < crop.cost || g.water < crop.water);
+    });
+  }
+
+  refreshThrottled() {
+    const now = performance.now();
+    if (!this._lastRefresh || now - this._lastRefresh > 200) {
+      this._lastRefresh = now;
+      this.refresh();
+    }
+  }
+
+  updateTooltip(plot, mouse) {
+    if (!plot || !mouse) { this.el.tooltip.classList.add('hidden'); return; }
+    this.el.tooltip.innerHTML = plot.describe();
+    this.el.tooltip.style.left = mouse.x + 'px';
+    this.el.tooltip.style.top = mouse.y + 'px';
+    this.el.tooltip.classList.remove('hidden');
+  }
+
+  toast(text, kind = '') {
+    const t = document.createElement('div');
+    t.className = 'toast ' + kind;
+    t.textContent = text;
+    this.el.toasts.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .4s'; }, 2200);
+    setTimeout(() => t.remove(), 2700);
+  }
+
+  bump(id) {
+    const map = { credits: this.el.credits, water: this.el.water, oxygen: this.el.oxygen };
+    const el = map[id];
+    if (!el) return;
+    el.closest('.res').classList.remove('bump');
+    void el.offsetWidth;
+    el.closest('.res').classList.add('bump');
+  }
+}
