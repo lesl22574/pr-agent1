@@ -6,11 +6,80 @@
     <meta name="theme-color" content="#2a1218" />
     <title>Марсоферма — ферма на Марсе</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <style>
+      /* Экран загрузки оформлен прямо здесь: он виден сразу, ещё до загрузки игры */
+      body {
+        margin: 0;
+        background: #1d0e14;
+      }
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 16px;
+        box-sizing: border-box;
+        padding: 24px;
+        text-align: center;
+        font: 15px/1.5 system-ui, sans-serif;
+        color: #d9b7a8;
+        background: #1d0e14;
+      }
+      #boot p {
+        max-width: 340px;
+        margin: 0;
+      }
+      .boot-planet {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #ff9e6a, #b4452f 60%, #5a1f1a);
+        animation: boot-bob 1.2s ease-in-out infinite;
+      }
+      @keyframes boot-bob {
+        50% {
+          translate: 0 -6px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-planet {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="scene"></div>
     <div id="ui"></div>
-    <div id="boot"><div class="boot-planet"></div><span>Высаживаемся на Марс…</span></div>
+    <div id="boot">
+      <div class="boot-planet"></div>
+      <span>Высаживаемся на Марс…</span>
+      <p id="boot-hint" hidden></p>
+    </div>
     <script type="module" src="./src/main.js"></script>
+    <script>
+      (() => {
+        // Этот index.html — исходник для разработки, без сервера он не запустится.
+        // Если его открыли прямо с диска, переходим к готовой игре в одном файле.
+        if (location.protocol === 'file:' && document.querySelector('script[src="./src/main.js"]')) {
+          location.replace('play.html');
+          return;
+        }
+        const hint = (text) => {
+          const element = document.getElementById('boot-hint');
+          if (!element) return;
+          element.textContent = text;
+          element.hidden = false;
+        };
+        setTimeout(() => hint('Загрузка идёт чуть дольше обычного — ещё немного…'), 8000);
+        addEventListener(
+          'error',
+          () => hint('Игре нужен свежий браузер с WebGL: Chrome, Edge, Firefox или Safari. Попробуйте обновить страницу.'),
+          true,
+        );
+      })();
+    </script>
   </body>
 </html>
