@@ -153,8 +153,13 @@
     </div>
   </div>
 
-  <!-- Локальная сборка: страница открывается прямо с диска, без интернета и сервера.
-       Исходники лежат в src/, пересборка — npm run build (см. README). -->
-  <script src="game.bundle.js"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.min.js"
+    }
+  }
+  </script>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>
