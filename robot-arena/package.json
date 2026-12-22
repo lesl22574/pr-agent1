@@ -1,0 +1,22 @@
+{
+  "name": "robot-arena",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Стальная Арена — карточные бои роботов в браузере (Three.js)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test",
+    "balance": "node scripts/balance.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/exo-2": "^5.3.1",
+    "@fontsource/russo-one": "^5.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.5"
+  }
+}
