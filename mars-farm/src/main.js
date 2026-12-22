@@ -2,6 +2,7 @@ import { Clock } from 'three';
 import { Game } from './Game.js';
 import { clamp } from './core/math.js';
 import { applyDevParams } from './dev.js';
+import { Platform } from './platform/Platform.js';
 
 const container = document.querySelector('#game');
 
@@ -19,6 +20,9 @@ try {
   const probe = document.createElement('canvas');
   if (!probe.getContext('webgl2') && !probe.getContext('webgl')) throw new Error('webgl unavailable');
   game = new Game(container);
+  game.platform = new Platform();
+  game.platform.init();
+  game.platform.gameReady();
 } catch (error) {
   showNoWebGL(`Причина: ${error.message}`);
 }

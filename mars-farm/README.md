@@ -45,3 +45,9 @@ npm run build      # собирает всё в один файл: index.html (�
 1. Опишите её в `src/config/crops.js` или `src/config/buildings.js`.
 2. Добавьте модель в `src/models/` под тем же id.
 3. Иконка для интерфейса появится сама; при необходимости укажите стадию разблокировки в `src/config/stages.js`.
+
+## Яндекс Игры
+
+`src/platform/Platform.js` загружает SDK Яндекс Игр по адресу из `src/config/platform.js` и вызывает
+`gameready` после старта. Язык пока всегда русский (`platform.language`), реклама — заглушка
+(`platform.showAd()`). Без SDK, например при запуске на своём компьютере, игра работает как обычно.
