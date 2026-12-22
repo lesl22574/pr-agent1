@@ -180,6 +180,8 @@ export class RobotCardGame {
       await this.scene.playAction({
         attackerSide: ownerSide,
         card,
+        hitIndex: hit,
+        totalHits: hits,
         onImpact: () => {
           landed = true;
           if (isAttack) this.resolveHit(owner, target, card, targetSide, hit === 0);

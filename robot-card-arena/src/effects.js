@@ -91,7 +91,7 @@ export class Effects {
   }
 
   // Снаряд долетает от from до to и вызывает resolve по прибытии.
-  projectile(from, to, { color = 0xffa03c, speed = 11, size = 0.14 } = {}) {
+  projectile(from, to, { color = 0xffa03c, speed = 11, size = 0.14, arc = 0 } = {}) {
     return new Promise((resolve) => {
       const group = new THREE.Group();
       const core = new THREE.Mesh(
@@ -109,7 +109,7 @@ export class Effects {
       const dist = from.distanceTo(to);
       this.projectiles.push({
         group, from: from.clone(), to: to.clone(),
-        t: 0, duration: Math.max(0.12, dist / speed), resolve, trailAcc: 0, color,
+        t: 0, duration: Math.max(0.12, dist / speed), resolve, trailAcc: 0, color, arc,
       });
     });
   }
@@ -172,6 +172,7 @@ export class Effects {
       const k = Math.min(1, pr.t);
       const e = k; // линейно — честнее для снаряда
       pr.group.position.lerpVectors(pr.from, pr.to, e);
+      if (pr.arc) pr.group.position.y += Math.sin(Math.PI * k) * pr.arc;
       pr.group.rotation.x += dt * 14; pr.group.rotation.y += dt * 10;
       pr.trailAcc += dt;
       if (pr.trailAcc > 0.03 && k < 1) {

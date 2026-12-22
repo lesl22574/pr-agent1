@@ -394,9 +394,9 @@ export class RobotArenaScene {
     const rig = this.rigs[side];
     return rig ? rig.parts.chestTip.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3();
   }
-  weaponWorld(side) {
+  weaponWorld(side, arm = 'R') {
     const rig = this.rigs[side];
-    const obj = rig?.parts.weaponTipR || rig?.parts.chestTip;
+    const obj = (arm === 'L' ? rig?.parts.weaponTipL : rig?.parts.weaponTipR) || rig?.parts.chestTip;
     return obj ? obj.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3();
   }
   baseWorld(side) {
@@ -435,7 +435,7 @@ export class RobotArenaScene {
   addShake(amount) { this.shake = Math.min(0.55, this.shake + amount); }
 
   // ---------------- Боевые постановки ----------------
-  async playAction({ attackerSide, card, onImpact }) {
+  async playAction({ attackerSide, card, onImpact, hitIndex = 0, totalHits = 1 }) {
     const targetSide = this.otherSide(attackerSide);
     const atk = this.rigs[attackerSide];
     const tgt = this.rigs[targetSide];
@@ -446,17 +446,69 @@ export class RobotArenaScene {
 
     try {
       if (fx === 'projectile' || fx === 'cannon') {
-        const heavy = fx === 'cannon';
-        // прицеливание
-        await this.tween(0.18, (k) => { atk.parts.armR.rotation.x = -1.25 * k; });
-        const from = this.weaponWorld(attackerSide);
+        // У каждой атакующей карты своя постановка: луч, очередь, навес, пробитие и т.д.
+        const id = card.id;
+        const rapid = id === 'volley' || id === 'fan';
+        const useLeft = rapid && hitIndex % 2 === 1;
+        const aimArm = useLeft ? atk.parts.armL : atk.parts.armR;
+        const supportArm = useLeft ? atk.parts.armR : atk.parts.armL;
+        const yaw = useLeft ? -0.16 : 0.16;
+        const leanBack = id === 'cannon' || id === 'railgun' ? -0.12 : -0.04;
+        const aimDur = id === 'laser' ? 0.12 : id === 'railgun' ? 0.34 : id === 'cannon' ? 0.26 : 0.18;
+        await this.tween(aimDur, (k) => {
+          aimArm.rotation.x = -1.3 * k;
+          supportArm.rotation.x = -0.38 * k;
+          atk.parts.torso.rotation.y = yaw * k;
+          atk.parts.torso.rotation.x = leanBack * k;
+        });
+        const from = this.weaponWorld(attackerSide, useLeft ? 'L' : 'R');
         const to = this.chestWorld(targetSide);
-        this.effects.burst(from, { color, count: heavy ? 10 : 6, speed: 1.4, size: 0.07, life: 0.3, gravity: 0 });
-        if (heavy) { this.sound.heavy(); this.addShake(0.12); } else this.sound.shot();
-        await this.effects.projectile(from, to, { color, speed: heavy ? 8.5 : 13, size: heavy ? 0.22 : 0.14 });
-        onImpact?.();
-        this.reaction(targetSide, attackerSide, color, heavy ? 1.5 : 1);
-        await this.tween(0.22, (k) => { atk.parts.armR.rotation.x = -1.25 * (1 - k); });
+        const muzzleCount = id === 'cannon' || id === 'railgun' ? 14 : 7;
+        this.effects.burst(from, { color, count: muzzleCount, speed: 1.4, size: 0.07, life: 0.3, gravity: 0 });
+
+        if (id === 'laser') {
+          // Лазерный выстрел: мгновенный тонкий луч
+          this.sound.shot();
+          this.effects.beam(from, to, color, 0.055, 0.16);
+          onImpact?.();
+          this.reaction(targetSide, attackerSide, color, 0.85);
+          await this.wait(0.14);
+        } else if (id === 'railgun') {
+          // Рельсотрон: широкий пробивающий луч с искрами вдоль линии огня
+          this.sound.heavy();
+          this.sound.shot();
+          this.addShake(0.18);
+          this.effects.beam(from, to, color, 0.13, 0.3);
+          this.effects.beam(from, to, 0xffffff, 0.045, 0.38);
+          for (const t of [0.3, 0.55, 0.8]) {
+            const mid = from.clone().lerp(to, t);
+            this.effects.burst(mid, { color, count: 5, speed: 0.9, size: 0.06, life: 0.35, gravity: 0 });
+          }
+          onImpact?.();
+          this.reaction(targetSide, attackerSide, color, 1.45);
+          await this.wait(0.24);
+        } else {
+          // Снаряды: пушка летит навесом, крио-заряд — пологой дугой, очереди — быстро и попеременно
+          const isHeavy = id === 'cannon';
+          if (isHeavy) { this.sound.heavy(); this.addShake(0.16); } else this.sound.shot();
+          const speed = isHeavy ? 7.5 : id === 'cryo' ? 9 : id === 'fan' ? 16 : rapid ? 15 : 13;
+          const size = isHeavy ? 0.24 : rapid ? 0.11 : 0.14;
+          const arc = isHeavy ? 1.25 : id === 'cryo' ? 0.4 : 0;
+          await this.effects.projectile(from, to, { color, speed, size, arc });
+          onImpact?.();
+          if (id === 'cryo') {
+            this.effects.burst(to, { color: 0xbdf3ff, count: 26, speed: 2.2, size: 0.09, life: 0.85, gravity: 1.6 });
+            this.effects.ring(this.baseWorld(targetSide), 0x7ddcff, 1.8, 0.5);
+          }
+          this.reaction(targetSide, attackerSide, color, isHeavy ? 1.6 : id === 'cryo' ? 1.05 : 1);
+        }
+
+        await this.tween(0.24, (k) => {
+          aimArm.rotation.x = -1.3 * (1 - k);
+          supportArm.rotation.x = -0.38 * (1 - k);
+          atk.parts.torso.rotation.y = yaw * (1 - k);
+          atk.parts.torso.rotation.x = leanBack * (1 - k);
+        });
       } else if (fx === 'melee') {
         this.sound.melee();
         const start = atk.group.position.clone();
@@ -464,11 +516,16 @@ export class RobotArenaScene {
         const dir = new THREE.Vector3().subVectors(targetPos, start).normalize();
         const near = targetPos.clone().addScaledVector(dir, -1.9);
         near.y = start.y;
+        let trailSpawned = false;
         await Promise.all([
           this.tween(0.24, (k) => {
             atk.group.position.lerpVectors(start, near, k);
             atk.group.position.y = start.y + Math.sin(k * Math.PI) * 0.28;
             atk.parts.armR.rotation.x = -1.7 * k;
+            if (!trailSpawned && k > 0.55) {
+              trailSpawned = true;
+              this.effects.burst(this.weaponWorld(attackerSide), { color: 0xffb03a, count: 10, speed: 1.1, size: 0.07, life: 0.35, gravity: 0 });
+            }
           }),
           this.wait(0.05),
         ]);
@@ -485,6 +542,10 @@ export class RobotArenaScene {
           }),
         ]);
         atk.group.position.copy(start);
+        if (card.id === 'comboRocket') {
+          this.effects.risingSparkles(this.baseWorld(attackerSide), 0x4dff88, 14);
+          this.sound.heal();
+        }
       } else if (fx === 'shield') {
         this.sound.shieldUp();
         await this.tween(0.25, (k) => {
@@ -533,6 +594,7 @@ export class RobotArenaScene {
       atk.isActing = false;
       atk.parts.armR.rotation.x = 0;
       atk.parts.armL.rotation.x = 0;
+      atk.parts.torso.rotation.set(0, 0, 0);
       atk.group.position.y = atk.baseY;
     }
     await this.wait(0.12);
