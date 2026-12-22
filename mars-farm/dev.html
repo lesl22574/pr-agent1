@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ферма на Марсе — прототип</title>
+  <link rel="stylesheet" href="/src/ui/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene"></canvas>
+
+    <!-- Верхняя панель: ресурсы -->
+    <header id="hud-top" class="panel">
+      <div class="brand">
+        <span class="brand-logo">🔴</span>
+        <div>
+          <strong>Ферма на Марсе</strong>
+          <small>прототип · three.js</small>
+        </div>
+      </div>
+      <div class="resources">
+        <div class="res" title="Кредиты — валюта">
+          <span class="res-icon">🪙</span><span id="res-credits">120</span>
+        </div>
+        <div class="res" title="Вода для полива">
+          <span class="res-icon">💧</span><span id="res-water">60</span>
+        </div>
+        <div class="res" title="Кислород от растений">
+          <span class="res-icon">🫧</span><span id="res-oxygen">0</span>
+        </div>
+        <div class="res" title="День марсианского календаря">
+          <span class="res-icon">☀️</span><span id="res-day">День 1</span>
+        </div>
+      </div>
+      <div class="controls-speed">
+        <button id="btn-pause" title="Пауза / продолжить">⏸</button>
+        <button id="btn-speed" title="Скорость времени">1×</button>
+        <button id="btn-help" title="Справка">?</button>
+      </div>
+    </header>
+
+    <!-- Подсказка при наведении на грядку -->
+    <div id="tooltip" class="hidden"></div>
+
+    <!-- Нижняя панель: выбор культуры -->
+    <footer id="hud-bottom" class="panel">
+      <div class="crop-cards" id="crop-cards"></div>
+      <div class="hint">
+        Клик по грядке — посадить / собрать урожай.<br />
+        Вращение — ЛКМ, панорама — ПКМ, масштаб — колесо.
+      </div>
+    </footer>
+
+    <!-- Справка -->
+    <div id="help" class="overlay hidden">
+      <div class="help-card">
+        <h2>Как играть</h2>
+        <p>Вы — фермер на Марсе. Сажайте культуры на грядках, поливайте их и собирайте урожай ради кредитов и кислорода.</p>
+        <ul>
+          <li>Выберите культуру внизу и кликните по пустой грядке, чтобы посадить.</li>
+          <li>Растение растёт несколько секунд. Когда оно засияет — кликните, чтобы собрать.</li>
+          <li>Посадка тратит воду и кредиты. Урожай приносит кредиты и кислород.</li>
+          <li>Вода медленно восстанавливается сама. Солнце движется по небу — следите за днём.</li>
+        </ul>
+        <button id="btn-close-help">Понятно</button>
+      </div>
+    </div>
+
+    <!-- Тосты -->
+    <div id="toasts"></div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

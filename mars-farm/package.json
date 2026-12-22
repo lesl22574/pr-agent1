@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:single": "vite build --config vite.config.single.js && node scripts/inline-single.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
