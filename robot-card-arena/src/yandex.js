@@ -8,7 +8,8 @@
 // Методы:
 //   initYandexGames()  — подгрузить SDK и инициализировать ysdk
 //   gameReady()        — сигнал готовности игры (LoadingAPI.ready)
-//   getLanguage()      — язык интерфейса (пока заглушка: всегда 'ru')
+//   detectLanguage()   — определить язык через SDK (без отдельной настройки)
+//   getLanguage()      — последний определённый язык (запасной вариант 'ru')
 //   showFullscreenAd() — полноэкранная реклама (пока заглушка)
 //   showRewardedAd()   — реклама с наградой (пока заглушка)
 // ============================================================
@@ -19,6 +20,7 @@ const SDK_LOAD_TIMEOUT_MS = 5000;
 let ysdk = null;
 let initPromise = null;
 let readyCalled = false;
+let detectedLanguage = 'ru';
 
 function loadSdkScript() {
   return new Promise((resolve) => {
@@ -58,6 +60,8 @@ export async function initYandexGames() {
         const loaded = await loadSdkScript();
         if (!loaded || !window.YaGames) return null;
         ysdk = await window.YaGames.init();
+        const lang = ysdk?.environment?.i18n?.lang;
+        if (typeof lang === 'string' && lang) detectedLanguage = lang;
         return ysdk;
       } catch (err) {
         console.warn('[YandexGames] инициализация недоступна, игра работает локально:', err);
@@ -81,11 +85,23 @@ export function gameReady() {
   }
 }
 
-// Язык интерфейса.
-// ЗАГЛУШКА: пока поддерживается только русский.
-// Позже здесь будет: ysdk?.environment?.i18n?.lang (с запасным 'ru').
+// Определить язык через SDK: после инициализации просто читаем готовое
+// значение ysdk.environment.i18n.lang — отдельная настройка не нужна.
+// Если SDK недоступен, остаётся запасной 'ru'.
+export async function detectLanguage() {
+  await initYandexGames();
+  try {
+    const lang = ysdk?.environment?.i18n?.lang;
+    if (typeof lang === 'string' && lang) detectedLanguage = lang;
+  } catch (err) {
+    console.warn('[YandexGames] detectLanguage:', err);
+  }
+  return detectedLanguage;
+}
+
+// Последний определённый язык (синхронно; до инициализации — 'ru')
 export function getLanguage() {
-  return 'ru';
+  return detectedLanguage;
 }
 
 // Полноэкранная реклама. ЗАГЛУШКА: пока ничего не показывает.

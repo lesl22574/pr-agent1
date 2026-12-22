@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { RobotArenaScene } from './scene3d.js';
 import { RobotCardGame } from './game.js';
 import { CARDS, CARD_TYPE_META, ROBOT_DEFS, iconSvg, cardStat } from './data.js';
-import { initYandexGames, gameReady, getLanguage, showFullscreenAd } from './yandex.js';
+import { initYandexGames, gameReady, getLanguage, detectLanguage, showFullscreenAd } from './yandex.js';
 
 const $ = (id) => document.getElementById(id);
 const container = $('scene-container');
@@ -83,9 +83,13 @@ function buildRobotChoice() {
 buildRobotChoice();
 
 // Yandex Games SDK (подключается по URL в src/yandex.js):
-// язык пока заглушка 'ru', после инициализации сигнализируем готовность игры.
+// после инициализации SDK определяем язык его готовым методом
+// (ysdk.environment.i18n.lang, без отдельной настройки) и сигнализируем готовность.
 document.documentElement.lang = getLanguage();
-initYandexGames().then(() => gameReady());
+initYandexGames().then(async () => {
+  document.documentElement.lang = await detectLanguage();
+  gameReady();
+});
 
 // ---------------- Игровые callbacks ----------------
 const callbacks = {

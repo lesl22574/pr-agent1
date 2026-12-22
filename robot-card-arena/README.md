@@ -28,8 +28,11 @@ SDK подключается по URL `https://yandex.ru/games/sdk/v2` (async-т
 - `initYandexGames()` — загрузка SDK по URL и `YaGames.init()`;
 - `gameReady()` — сигнал готовности игры (`LoadingAPI.ready()`), вызывается
   в `main.js` один раз после инициализации;
-- `getLanguage()` — определение языка, пока **заглушка**: всегда `'ru'`
-  (позже: `ysdk.environment.i18n.lang`);
+- `detectLanguage()` — определение языка настоящим методом SDK:
+  после инициализации читается готовое `ysdk.environment.i18n.lang`
+  (отдельная настройка не нужна), результат пишется в `document.lang`;
+  `getLanguage()` синхронно отдаёт последний определённый язык,
+  запасной вариант — `'ru'`;
 - `showFullscreenAd()` / `showRewardedAd()` — **заглушки** рекламы без
   показа; после боя уже вызывается `showFullscreenAd()`. При публикации
   тела этих функций заменяются на `ysdk.adv.*` в том же файле.
@@ -46,7 +49,7 @@ SDK подключается по URL `https://yandex.ru/games/sdk/v2` (async-т
 | `src/scene3d.js` | арена, свет, камера и постановка боевых анимаций (`playAction`) |
 | `src/game.js` | правила: ходы, колоды, расчёт урона/щита, ИИ врага |
 | `src/main.js` | связь DOM ↔ игра ↔ сцена: рендер карт и панелей |
-| `src/yandex.js` | Yandex Games SDK: загрузка по URL, `gameReady`, язык и реклама (заглушки) |
+| `src/yandex.js` | Yandex Games SDK: загрузка по URL, `gameReady`, определение языка, реклама (заглушка) |
 | `vendor/` | локальные копии Three.js и шрифтов (для работы без интернета) |
 
 ## Правила прототипа
