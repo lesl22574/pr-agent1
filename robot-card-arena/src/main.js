@@ -256,8 +256,14 @@ function renderHand(g) {
       <div class="card-stat">${cardStat(card)}</div>
       <div class="card-hint-line"></div>`;
     btn.addEventListener('click', () => {
+      const wasSelected = g.selected.has(inst.uid);
       const ok = g.toggleCard(inst.uid);
-      if (!ok && !isSelected) {
+      if (ok && !wasSelected) {
+        // Свой робот сразу реагирует на выбранную карту
+        scene.previewCard('player', card);
+      } else if (ok && wasSelected) {
+        scene.cancelPreview('player');
+      } else if (!ok && !isSelected) {
         btn.classList.add('shake');
         setTimeout(() => btn.classList.remove('shake'), 320);
       }

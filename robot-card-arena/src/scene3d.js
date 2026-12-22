@@ -79,6 +79,59 @@ export class RobotArenaScene {
     const dark = new THREE.MeshStandardMaterial({ color: 0x1b2338, roughness: 0.85, metalness: 0.25, flatShading: true });
     const slate = new THREE.MeshStandardMaterial({ color: 0x2a3550, roughness: 0.7, metalness: 0.35, flatShading: true });
 
+    // Градиентное небо: глубокий синий верх, фиолетовый горизонт и тёплое заревое свечение
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(58, 32, 16),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide, depthWrite: false, fog: false,
+        vertexShader: `
+          varying vec3 vDir;
+          void main() {
+            vDir = normalize(position);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }`,
+        fragmentShader: `
+          varying vec3 vDir;
+          void main() {
+            float h = clamp(vDir.y, -0.15, 1.0);
+            vec3 top = vec3(0.012, 0.025, 0.085);
+            vec3 mid = vec3(0.10, 0.17, 0.40);
+            vec3 hor = vec3(0.40, 0.20, 0.50);
+            vec3 col = mix(hor, mid, smoothstep(0.0, 0.38, h));
+            col = mix(col, top, smoothstep(0.32, 0.9, h));
+            vec2 flatDir = normalize(vDir.xz + vec2(1e-5));
+            float sunSide = pow(max(dot(flatDir, normalize(vec2(-0.55, -0.83))), 0.0), 3.0);
+            float glow = sunSide * (1.0 - smoothstep(0.0, 0.5, h));
+            col += vec3(0.90, 0.36, 0.16) * glow * 0.55;
+            float cyanGlow = pow(max(dot(flatDir, normalize(vec2(0.7, -0.7))), 0.0), 5.0) * (1.0 - smoothstep(0.0, 0.7, h));
+            col += vec3(0.10, 0.45, 0.65) * cyanGlow * 0.28;
+            gl_FragColor = vec4(col, 1.0);
+          }`,
+      }),
+    );
+    this.scene.add(sky);
+
+    // Лёгкие световые ленты в небе (полярное сияние)
+    this.auroras = [];
+    const makeAurora = (color, y, z, phase, opacity) => {
+      const pts = [];
+      for (let x = -24; x <= 24; x += 4) {
+        pts.push(new THREE.Vector3(x, Math.sin(x * 0.32 + phase) * 1.15, Math.sin(x * 0.16 + phase) * 1.6));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const m = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 64, 0.22, 6, false),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false }),
+      );
+      m.position.set(0, y, z);
+      m.scale.set(1, 1, 0.35);
+      this.scene.add(m);
+      this.auroras.push({ obj: m, baseY: y, phase });
+    };
+    makeAurora(0x38e1ff, 12.5, -26, 0.4, 0.34);
+    makeAurora(0xb44cff, 14.2, -29, 2.1, 0.26);
+    makeAurora(0x4dff88, 11.2, -23, 4.0, 0.20);
+
     // Дальняя земля
     const ground = new THREE.Mesh(new THREE.CircleGeometry(34, 8), new THREE.MeshStandardMaterial({ color: 0x111830, roughness: 1, flatShading: true }));
     ground.rotation.x = -Math.PI / 2; ground.position.y = -0.9;
@@ -168,6 +221,80 @@ export class RobotArenaScene {
       this.scene.add(cone);
     }
 
+    // Зарево солнца у горизонта
+    const sunDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(2.3, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffb03a, transparent: true, opacity: 0.95, fog: false }),
+    );
+    sunDisc.position.set(-13, 5.4, -34);
+    this.scene.add(sunDisc);
+    const sunHalo = new THREE.Mesh(
+      new THREE.CircleGeometry(4.4, 32),
+      new THREE.MeshBasicMaterial({ color: 0xff7a3d, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
+    );
+    sunHalo.position.copy(sunDisc.position);
+    this.scene.add(sunHalo);
+
+    // Далёкий город: тёмные башни со светящимися окнами
+    const cityMat = new THREE.MeshStandardMaterial({ color: 0x141c33, roughness: 0.9, metalness: 0.2, flatShading: true });
+    const windowMats = [0xffd9a0, 0x7ddcff, 0xb44cff].map((c) => new THREE.MeshBasicMaterial({ color: c }));
+    for (let i = 0; i < 26; i++) {
+      const t = i / 25;
+      const ang = -1.15 + t * 2.3;
+      const r = 19 + (i % 4) * 1.5;
+      const x = Math.sin(ang) * r;
+      const z = -Math.cos(ang) * r - 3;
+      const h = 2.3 + ((i * 29) % 10) * 0.42;
+      const w = 0.95 + (i % 3) * 0.28;
+      const group = new THREE.Group();
+      group.position.set(x, 0, z);
+      group.rotation.y = Math.atan2(-x, -z);
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, w * 0.8), cityMat);
+      tower.position.y = h / 2 - 0.9;
+      group.add(tower);
+      const rows = Math.floor(h * 1.3);
+      for (let row = 0; row < rows; row++) {
+        for (let col = -1; col <= 1; col++) {
+          if ((i * 13 + row * 7 + col * 3 + 20) % 5 >= 2) continue;
+          const win = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.2), windowMats[(i + row + col + 3) % 3]);
+          win.position.set(col * w * 0.3, 0.2 + row * 0.42, w * 0.41);
+          group.add(win);
+        }
+      }
+      this.scene.add(group);
+    }
+
+    // Парящие острова с кристаллами
+    const islandCols = [0x38e1ff, 0xb44cff, 0xff7a3d, 0x4dff88, 0x38e1ff, 0xb44cff];
+    for (let i = 0; i < 6; i++) {
+      const a = -0.9 + i * 0.62;
+      const r = 11.5 + (i % 3) * 2.2;
+      const g = new THREE.Group();
+      const baseY = 3.1 + (i % 3) * 1.15;
+      g.position.set(Math.sin(a) * r, baseY, -Math.cos(a) * r - 2);
+      const rock = new THREE.Mesh(
+        new THREE.ConeGeometry(1.05 + (i % 3) * 0.22, 1.9, 6),
+        new THREE.MeshStandardMaterial({ color: 0x2a3550, roughness: 0.85, flatShading: true }),
+      );
+      rock.rotation.x = Math.PI;
+      rock.castShadow = true;
+      g.add(rock);
+      const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.08 + (i % 3) * 0.22, 0.92 + (i % 3) * 0.22, 0.28, 6),
+        new THREE.MeshStandardMaterial({ color: 0x35466a, roughness: 0.7, flatShading: true }),
+      );
+      cap.position.y = 0.95;
+      g.add(cap);
+      const gem = new THREE.Mesh(
+        new THREE.ConeGeometry(0.32, 1.05, 5),
+        new THREE.MeshStandardMaterial({ color: islandCols[i], emissive: islandCols[i], emissiveIntensity: 0.85, roughness: 0.35, flatShading: true }),
+      );
+      gem.position.y = 1.55;
+      g.add(gem);
+      this.scene.add(g);
+      this.floaters.push({ obj: g, baseY, speed: 0.45 + (i % 3) * 0.18, amp: 0.24, phase: i * 1.7, spinY: 0.05 });
+    }
+
     // Планета на небе
     const planet = new THREE.Mesh(
       new THREE.IcosahedronGeometry(2.1, 1),
@@ -175,6 +302,13 @@ export class RobotArenaScene {
     );
     planet.position.set(-11, 8.5, -20);
     this.scene.add(planet);
+    const planetRing = new THREE.Mesh(
+      new THREE.TorusGeometry(3.1, 0.14, 6, 40),
+      new THREE.MeshStandardMaterial({ color: 0x7ddcff, emissive: 0x38b6ff, emissiveIntensity: 0.7, roughness: 0.5, flatShading: true }),
+    );
+    planetRing.rotation.x = Math.PI / 2.35;
+    planetRing.rotation.y = 0.35;
+    planet.add(planetRing);
     this.floaters.push({ obj: planet, baseY: 8.5, speed: 0.15, amp: 0.2, phase: 0, spinY: 0.03 });
 
     // Звёзды
@@ -306,6 +440,7 @@ export class RobotArenaScene {
     const atk = this.rigs[attackerSide];
     const tgt = this.rigs[targetSide];
     if (!atk || !tgt) return;
+    this.cancelPreview(attackerSide);
     const fx = card.fx || 'projectile';
     const color = card.color || 0xffa03c;
     atk.isActing = true;
@@ -436,6 +571,130 @@ export class RobotArenaScene {
     this.sound.shieldUp();
   }
 
+  // Короткая живая реакция робота на выбор карты игроком:
+  // прицеливание лучом, поднятый щит, искры ремонта и т.п.
+  // Настоящий урон/щит по-прежнему применяется при розыгрыше хода.
+  async previewCard(side, card) {
+    const rig = this.rigs[side];
+    if (!rig || rig.isActing) return;
+    const enemySide = this.otherSide(side);
+    const id = (rig.previewId = (rig.previewId || 0) + 1);
+    const alive = () => rig.previewId === id;
+    const fx = card.fx || 'projectile';
+    const color = card.color || 0xffa03c;
+    rig.isActing = true;
+    rig.previewShield = false;
+
+    try {
+      if (fx === 'projectile' || fx === 'cannon') {
+        const heavy = fx === 'cannon';
+        await this.tween(0.28, (k) => {
+          if (!alive()) return;
+          rig.parts.armR.rotation.x = -1.3 * k;
+          rig.parts.torso.rotation.x = -0.10 * k;
+          rig.parts.head.rotation.y = 0.1 * k;
+        });
+        if (!alive()) return;
+        const from = this.weaponWorld(side);
+        this.effects.beam(from, this.chestWorld(enemySide), color, heavy ? 0.055 : 0.035, 0.3);
+        this.effects.burst(from, { color, count: heavy ? 12 : 7, speed: 1.3, size: 0.065, life: 0.32, gravity: 0 });
+        if (heavy) this.sound.heavy(); else this.sound.shot();
+        await this.wait(0.4);
+        if (!alive()) return;
+        await this.tween(0.28, (k) => {
+          if (!alive()) return;
+          rig.parts.armR.rotation.x = -1.3 * (1 - k);
+          rig.parts.torso.rotation.x = -0.10 * (1 - k);
+        });
+      } else if (fx === 'melee') {
+        this.sound.melee();
+        const start = rig.group.position.clone();
+        await this.tween(0.5, (_e, k) => {
+          if (!alive()) return;
+          const swing = k < 0.45 ? 0.55 * (k / 0.45) : 0.55 - ((k - 0.45) / 0.55) * 2.1;
+          rig.parts.armR.rotation.x = swing;
+          rig.parts.torso.rotation.x = k < 0.45 ? -0.08 * (k / 0.45) : -0.08 + ((k - 0.45) / 0.55) * 0.2;
+          rig.group.position.y = start.y + Math.sin(k * Math.PI) * 0.16;
+          rig.group.position.x = start.x + (side === 'player' ? 1 : -1) * Math.sin(k * Math.PI) * 0.35;
+        });
+        if (!alive()) return;
+        rig.group.position.copy(start);
+        this.effects.burst(this.weaponWorld(side), { color, count: 8, speed: 1.2, size: 0.06, life: 0.3, gravity: 0 });
+      } else if (fx === 'shield') {
+        this.sound.shieldUp();
+        await this.tween(0.3, (k) => {
+          if (!alive()) return;
+          rig.parts.armL.rotation.x = -0.95 * k;
+          rig.parts.armR.rotation.x = -0.5 * k;
+        });
+        if (!alive()) return;
+        this.setShield(side, true);
+        rig.previewShield = true;
+        this.effects.ring(this.baseWorld(side), color, 2.1, 0.5);
+        this.effects.burst(this.chestWorld(side), { color, count: 13, speed: 1.5, size: 0.065, life: 0.5, gravity: -0.5 });
+        await this.wait(0.45);
+        if (!alive()) return;
+        this.setShield(side, false);
+        rig.previewShield = false;
+        await this.tween(0.3, (k) => {
+          if (!alive()) return;
+          rig.parts.armL.rotation.x = -0.95 * (1 - k);
+          rig.parts.armR.rotation.x = -0.5 * (1 - k);
+        });
+      } else if (fx === 'heal') {
+        this.sound.heal();
+        this.effects.risingSparkles(this.baseWorld(side), color, 18);
+        await this.tween(0.3, (k) => { if (alive()) rig.parts.armR.rotation.x = -0.55 * k; });
+        await this.wait(0.35);
+        if (!alive()) return;
+        await this.tween(0.25, (k) => { if (alive()) rig.parts.armR.rotation.x = -0.55 * (1 - k); });
+      } else if (fx === 'dodge') {
+        this.sound.buff();
+        const start = rig.group.position.clone();
+        const hopDir = new THREE.Vector3(side === 'player' ? -0.55 : 0.55, 0, 0.75);
+        await this.tween(0.55, (k) => {
+          if (!alive()) return;
+          rig.group.position.copy(start).addScaledVector(hopDir, Math.sin(k * Math.PI * 0.5));
+          rig.group.position.y = start.y + Math.sin(k * Math.PI) * 0.42;
+        });
+        if (!alive()) return;
+        rig.group.position.copy(start);
+        this.effects.burst(this.baseWorld(side), { color, count: 10, speed: 1.4, size: 0.055, life: 0.4, gravity: 0 });
+      } else {
+        this.sound.buff();
+        this.effects.burst(this.chestWorld(side), { color, count: 15, speed: 1.7, size: 0.07, life: 0.55, gravity: 1.1 });
+        this.effects.ring(this.baseWorld(side), color, 1.6, 0.5);
+        await this.tween(0.3, (k) => { if (alive()) rig.parts.armR.rotation.x = -0.75 * k; });
+        await this.wait(0.3);
+        if (!alive()) return;
+        await this.tween(0.25, (k) => { if (alive()) rig.parts.armR.rotation.x = -0.75 * (1 - k); });
+      }
+    } finally {
+      if (alive()) {
+        rig.isActing = false;
+        rig.parts.armR.rotation.x = 0;
+        rig.parts.armL.rotation.x = 0;
+        rig.parts.torso.rotation.set(0, 0, 0);
+        rig.parts.head.rotation.y = 0;
+        if (rig.previewShield) { this.setShield(side, false); rig.previewShield = false; }
+      }
+    }
+  }
+
+  // Отменить превью-реакцию (карту сняли с выбора)
+  cancelPreview(side) {
+    const rig = this.rigs[side];
+    if (!rig) return;
+    rig.previewId = (rig.previewId || 0) + 1;
+    rig.isActing = false;
+    rig.parts.armR.rotation.x = 0;
+    rig.parts.armL.rotation.x = 0;
+    rig.parts.torso.rotation.set(0, 0, 0);
+    rig.parts.head.rotation.y = 0;
+    rig.group.position.copy(POSITIONS[side]);
+    if (rig.previewShield) { this.setShield(side, false); rig.previewShield = false; }
+  }
+
   async playDefeat(side) {
     const rig = this.rigs[side];
     if (!rig) return;
@@ -488,6 +747,12 @@ export class RobotArenaScene {
     for (const f of this.floaters) {
       f.obj.position.y = f.baseY + Math.sin(t * f.speed + f.phase) * f.amp;
       if (f.spinY) f.obj.rotation.y += dt * f.spinY;
+    }
+    if (this.auroras) {
+      for (const a of this.auroras) {
+        a.obj.position.y = a.baseY + Math.sin(t * 0.35 + a.phase) * 0.35;
+        a.obj.material.opacity = 0.22 + Math.sin(t * 0.6 + a.phase) * 0.07;
+      }
     }
     if (this.centerRing) {
       const s = 1 + Math.sin(t * 1.8) * 0.03;
