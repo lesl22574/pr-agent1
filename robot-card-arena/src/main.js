@@ -165,14 +165,17 @@ function renderAll(g) {
     : s.phase === 'player' ? 'Ваш ход' : 'Ход врага';
   els.phasePill.classList.toggle('enemy-phase', !myTurn && s.phase !== 'ended');
 
-  const cost = s.selectedCost;
   els.endBtn.disabled = !(myTurn && !s.busy);
-  els.endCost.textContent = cost > 0 ? `Сыграть на ${cost} энергии` : 'Пропустить ход';
-  const n = g.selected.size;
-  els.selectedInfo.textContent = n === 0
-    ? 'Выберите карты или пропустите ход'
-    : `Выбрано карт: ${n} · энергия: ${cost}`;
-  els.selectedInfo.classList.toggle('has-selection', n > 0);
+  els.endCost.textContent = myTurn ? 'Передать ход врагу' : 'Ходит враг…';
+  const handCount = s.player ? s.player.handCount : 0;
+  els.selectedInfo.textContent = s.phase === 'ended'
+    ? 'Бой окончен'
+    : myTurn && !s.busy
+      ? `Клик — сразу разыграть карту · в руке: ${handCount}`
+      : myTurn
+        ? 'Карта разыгрывается…'
+        : 'Ходит враг…';
+  els.selectedInfo.classList.toggle('has-selection', myTurn && !s.busy);
 }
 
 function renderFighter(side, v, isPlayer, g) {
@@ -200,10 +203,9 @@ function renderFighter(side, v, isPlayer, g) {
   if (orbs) {
     orbs.innerHTML = '';
     if (isPlayer) {
-      const reserved = g.selectedCost();
       for (let i = 0; i < Math.max(v.maxEnergy, v.energy); i++) {
         const o = document.createElement('span');
-        o.className = 'energy-orb' + (i >= v.energy ? ' spent' : i >= v.energy - reserved ? ' reserved' : '');
+        o.className = 'energy-orb' + (i >= v.energy ? ' spent' : '');
         orbs.appendChild(o);
       }
     }
@@ -228,22 +230,19 @@ function renderHand(g) {
   if (!g.player) return;
   const cards = g.player.hand;
   const myTurn = g.phase === 'player' && !g.busy;
-  const usedBySelection = g.selectedCost();
 
   cards.forEach((inst, i) => {
     const card = CARDS[inst.cardId];
     const meta = CARD_TYPE_META[card.type];
-    const isSelected = g.selected.has(inst.uid);
-    const otherSelectedCost = usedBySelection - (isSelected ? card.cost : 0);
-    const affordable = g.player.energy - otherSelectedCost >= card.cost;
+    const affordable = card.cost <= g.player.energy;
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `game-card ${meta.className}${isSelected ? ' selected' : ''}${!affordable && !isSelected ? ' unaffordable' : ''}`;
+    btn.className = `game-card ${meta.className}${affordable ? '' : ' unaffordable'}`;
     const rot = (i - (cards.length - 1) / 2) * 3.2;
     btn.style.setProperty('--rot', `${rot}deg`);
     btn.style.setProperty('--accent', hexToCss(card.color));
-    btn.style.zIndex = isSelected ? 31 : 10 + i;
+    btn.style.zIndex = 10 + i;
     btn.disabled = !myTurn;
     btn.setAttribute('aria-label', `${card.name}: ${card.desc}, стоимость ${card.cost}`);
     const statLabel = card.type === 'attack' ? 'урон'
@@ -267,9 +266,9 @@ function renderHand(g) {
       <div class="card-desc">${card.desc}</div>
       <div class="card-stat"><span class="stat-label">${statLabel}</span><strong>${cardStat(card)}</strong></div>
       <div class="card-hint-line"></div>`;
-    btn.addEventListener('click', () => {
-      const ok = g.toggleCard(inst.uid);
-      if (!ok && !isSelected) {
+    btn.addEventListener('click', async () => {
+      const ok = await g.playCardFromHand(inst.uid);
+      if (!ok) {
         btn.classList.add('shake');
         setTimeout(() => btn.classList.remove('shake'), 320);
       }

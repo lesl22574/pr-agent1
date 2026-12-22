@@ -29,7 +29,6 @@ export class RobotCardGame {
     this.enemy = null;
     this.phase = 'intro'; // intro | player | animating | ended
     this.round = 1;
-    this.selected = new Set(); // uid карт игрока, выбранных к розыгрышу
     this.busy = false;
   }
 
@@ -42,7 +41,6 @@ export class RobotCardGame {
     this.player = makeCombatant(pDef);
     this.enemy = makeCombatant(eDef);
     this.round = 1;
-    this.selected.clear();
     this.busy = false;
 
     this.scene.setRobot('player', pDef);
@@ -55,8 +53,8 @@ export class RobotCardGame {
 
     this.phase = 'player';
     this.log(`Бой начался! Вы — «${pDef.name}», противник — «${eDef.name}».`, 'system');
-    this.log('Выберите карты и нажмите «Завершить ход». Щит защитит от ответного хода врага.', 'hint');
-    this.banner('Ваш ход', 'Выберите карты внизу экрана');
+    this.log('Клик по карте сразу разыгрывает её. Когда будете готовы, нажмите «Завершить ход».', 'hint');
+    this.banner('Ваш ход', 'Клик по карте — сразу разыграть её');
     this.notify();
   }
 
@@ -73,30 +71,32 @@ export class RobotCardGame {
     }
   }
 
-  // ---------- Выбор карт игроком ----------
-  selectedCards() {
-    return this.player.hand.filter((c) => this.selected.has(c.uid));
-  }
-  selectedCost() {
-    return this.selectedCards().reduce((s, c) => s + CARDS[c.cardId].cost, 0);
-  }
-
-  toggleCard(uid) {
+  // ---------- Немедленный розыгрыш карты игроком ----------
+  // Клик по карте сразу запускает анимацию и применяет эффект:
+  // урон, щит, уклонение, добор и т.д. видны в момент выбора.
+  async playCardFromHand(uid) {
     if (this.phase !== 'player' || this.busy) return false;
     const inst = this.player.hand.find((c) => c.uid === uid);
     if (!inst) return false;
     const card = CARDS[inst.cardId];
-    if (this.selected.has(uid)) {
-      this.selected.delete(uid);
-    } else {
-      if (this.selectedCost() + card.cost > this.player.energy) {
-        this.log(`Не хватает энергии: «${card.name}» стоит ${card.cost}.`, 'warn');
-        this.scene.sound.click();
-        return false;
-      }
-      this.selected.add(uid);
+    if (card.cost > this.player.energy) {
+      this.log(`Не хватает энергии: «${card.name}» стоит ${card.cost}, а доступно ${this.player.energy}.`, 'warn');
+      this.scene.sound.click();
+      return false;
     }
-    this.scene.sound.select();
+
+    this.busy = true;
+    this.scene.sound.unlock();
+    this.notify();
+    try {
+      await this.playCard(this.player, this.enemy, 'player', inst);
+      if (this.enemy.hp <= 0) {
+        await this.finish('player');
+        return true;
+      }
+    } finally {
+      if (this.phase !== 'ended') this.busy = false;
+    }
     this.notify();
     return true;
   }
@@ -108,19 +108,11 @@ export class RobotCardGame {
     this.phase = 'animating';
     this.scene.sound.unlock();
 
-    const played = this.selectedCards();
-    this.selected.clear();
-    this.banner(played.length ? 'Ход игрока' : 'Ход пропущен', 'Карты разыгрываются по очереди');
+    // Карты игрока уже разыграны по клику; кнопка просто передаёт ход врагу.
+    // Несыгранные карты остаются в руке.
+    this.banner('Ход врага', 'Вы завершили свой ход');
+    this.log('Вы завершаете ход. Ходит враг.', 'system');
     this.notify();
-
-    for (const inst of played) {
-      if (this.player.hp <= 0 || this.enemy.hp <= 0) break;
-      await this.playCard(this.player, this.enemy, 'player', inst);
-      if (this.enemy.hp <= 0) { await this.finish('player'); return; }
-    }
-
-    // Сброс руки игрока в сброс (несыгранные вернутся через колоду позже)
-    this.discardHand(this.player);
 
     // ---- Ход врага ----
     this.banner('Ход врага', 'Приготовьтесь к защите');
@@ -144,18 +136,12 @@ export class RobotCardGame {
     this.scene.setShield('player', false);
     this.player.evasion = 0;
     this.player.energy = this.player.maxEnergy;
-    this.drawCards(this.player, 5 - this.player.hand.length > 0 ? 5 - this.player.hand.length : 0);
     if (this.player.hand.length < 5) this.drawCards(this.player, 5 - this.player.hand.length);
     this.phase = 'player';
     this.busy = false;
     this.banner('Ваш ход', `Раунд ${this.round}: энергия восстановлена`);
     this.log(`— Раунд ${this.round}. Энергия: ${this.player.energy}, карт в руке: ${this.player.hand.length}.`, 'system');
     this.notify();
-  }
-
-  discardHand(who) {
-    who.discard.push(...who.hand.map((c) => c.cardId));
-    who.hand = [];
   }
 
   // ---------- Розыгрыш одной карты ----------
@@ -327,7 +313,6 @@ export class RobotCardGame {
   async finish(winnerSide) {
     this.phase = 'ended';
     this.busy = false;
-    this.selected.clear();
     const loserSide = winnerSide === 'player' ? 'enemy' : 'player';
     this.banner(winnerSide === 'player' ? 'Победа!' : 'Поражение', 'Бой завершён');
     this.log(winnerSide === 'player' ? 'Противник выведен из строя. Победа!' : 'Ваш робот выведен из строя.', 'system');
@@ -354,7 +339,6 @@ export class RobotCardGame {
       busy: this.busy,
       player: this.combatantView(this.player, 'player'),
       enemy: this.combatantView(this.enemy, 'enemy'),
-      selectedCost: this.player ? this.selectedCost() : 0,
     };
   }
   combatantView(c, side) {
