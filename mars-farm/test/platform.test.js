@@ -40,6 +40,14 @@ test('SDK загружается по адресу и вызывает gameready
   assert.equal(calls.ready, 1, 'второй вызов не отправляет готовность повторно');
 });
 
+test('язык определяется платформой, а игра пока остаётся на русском', async () => {
+  const scope = { YaGames: { init: async () => ({ environment: { i18n: { lang: 'en' } } }) } };
+  const platform = new Platform({ scope });
+  await platform.init();
+  assert.equal(platform.detectedLanguage, 'en');
+  assert.equal(platform.language, 'ru');
+});
+
 test('ошибка загрузки SDK не ломает игру', async () => {
   const { scope } = fakePage({ withSdk: false, failLoad: true });
   const platform = new Platform({ scope, timeout: 50 });

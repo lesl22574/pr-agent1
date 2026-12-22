@@ -20,6 +20,8 @@ export class Platform {
     this.timeout = timeout;
     this.scope = scope;
     this.ysdk = null;
+    /** Язык, который определила платформа (например 'ru', 'en'), или null, если SDK недоступен. */
+    this.detectedLanguage = null;
     this.#initing = null;
     this.#readyCalled = false;
   }
@@ -32,6 +34,7 @@ export class Platform {
     this.#initing ??= this.#load().then(
       (ysdk) => {
         this.ysdk = ysdk;
+        this.detectedLanguage = ysdk?.environment?.i18n?.lang ?? null;
         return Boolean(ysdk);
       },
       () => false,
@@ -48,7 +51,10 @@ export class Platform {
     if (!this.#initing) this.init().then(() => this.ysdk?.features?.LoadingAPI?.ready?.());
   }
 
-  /** Язык интерфейса. Заглушка: пока всегда русский. */
+  /**
+   * Язык интерфейса. Определяется платформой (см. detectedLanguage), но игра пока поддерживает
+   * только русский, поэтому возвращается он. Когда появятся другие языки, здесь будет выбор.
+   */
   get language() {
     return DEFAULT_LANGUAGE;
   }
