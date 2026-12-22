@@ -440,7 +440,6 @@ export class RobotArenaScene {
     const atk = this.rigs[attackerSide];
     const tgt = this.rigs[targetSide];
     if (!atk || !tgt) return;
-    this.cancelPreview(attackerSide);
     const fx = card.fx || 'projectile';
     const color = card.color || 0xffa03c;
     atk.isActing = true;
@@ -569,130 +568,6 @@ export class RobotArenaScene {
     this.effects.burst(this.chestWorld(side), { color, count: 12, speed: 2, size: 0.07, life: 0.45, gravity: -1 });
     this.effects.ring(this.baseWorld(side), color, 2.1, 0.45);
     this.sound.shieldUp();
-  }
-
-  // Короткая живая реакция робота на выбор карты игроком:
-  // прицеливание лучом, поднятый щит, искры ремонта и т.п.
-  // Настоящий урон/щит по-прежнему применяется при розыгрыше хода.
-  async previewCard(side, card) {
-    const rig = this.rigs[side];
-    if (!rig || rig.isActing) return;
-    const enemySide = this.otherSide(side);
-    const id = (rig.previewId = (rig.previewId || 0) + 1);
-    const alive = () => rig.previewId === id;
-    const fx = card.fx || 'projectile';
-    const color = card.color || 0xffa03c;
-    rig.isActing = true;
-    rig.previewShield = false;
-
-    try {
-      if (fx === 'projectile' || fx === 'cannon') {
-        const heavy = fx === 'cannon';
-        await this.tween(0.28, (k) => {
-          if (!alive()) return;
-          rig.parts.armR.rotation.x = -1.3 * k;
-          rig.parts.torso.rotation.x = -0.10 * k;
-          rig.parts.head.rotation.y = 0.1 * k;
-        });
-        if (!alive()) return;
-        const from = this.weaponWorld(side);
-        this.effects.beam(from, this.chestWorld(enemySide), color, heavy ? 0.055 : 0.035, 0.3);
-        this.effects.burst(from, { color, count: heavy ? 12 : 7, speed: 1.3, size: 0.065, life: 0.32, gravity: 0 });
-        if (heavy) this.sound.heavy(); else this.sound.shot();
-        await this.wait(0.4);
-        if (!alive()) return;
-        await this.tween(0.28, (k) => {
-          if (!alive()) return;
-          rig.parts.armR.rotation.x = -1.3 * (1 - k);
-          rig.parts.torso.rotation.x = -0.10 * (1 - k);
-        });
-      } else if (fx === 'melee') {
-        this.sound.melee();
-        const start = rig.group.position.clone();
-        await this.tween(0.5, (_e, k) => {
-          if (!alive()) return;
-          const swing = k < 0.45 ? 0.55 * (k / 0.45) : 0.55 - ((k - 0.45) / 0.55) * 2.1;
-          rig.parts.armR.rotation.x = swing;
-          rig.parts.torso.rotation.x = k < 0.45 ? -0.08 * (k / 0.45) : -0.08 + ((k - 0.45) / 0.55) * 0.2;
-          rig.group.position.y = start.y + Math.sin(k * Math.PI) * 0.16;
-          rig.group.position.x = start.x + (side === 'player' ? 1 : -1) * Math.sin(k * Math.PI) * 0.35;
-        });
-        if (!alive()) return;
-        rig.group.position.copy(start);
-        this.effects.burst(this.weaponWorld(side), { color, count: 8, speed: 1.2, size: 0.06, life: 0.3, gravity: 0 });
-      } else if (fx === 'shield') {
-        this.sound.shieldUp();
-        await this.tween(0.3, (k) => {
-          if (!alive()) return;
-          rig.parts.armL.rotation.x = -0.95 * k;
-          rig.parts.armR.rotation.x = -0.5 * k;
-        });
-        if (!alive()) return;
-        this.setShield(side, true);
-        rig.previewShield = true;
-        this.effects.ring(this.baseWorld(side), color, 2.1, 0.5);
-        this.effects.burst(this.chestWorld(side), { color, count: 13, speed: 1.5, size: 0.065, life: 0.5, gravity: -0.5 });
-        await this.wait(0.45);
-        if (!alive()) return;
-        this.setShield(side, false);
-        rig.previewShield = false;
-        await this.tween(0.3, (k) => {
-          if (!alive()) return;
-          rig.parts.armL.rotation.x = -0.95 * (1 - k);
-          rig.parts.armR.rotation.x = -0.5 * (1 - k);
-        });
-      } else if (fx === 'heal') {
-        this.sound.heal();
-        this.effects.risingSparkles(this.baseWorld(side), color, 18);
-        await this.tween(0.3, (k) => { if (alive()) rig.parts.armR.rotation.x = -0.55 * k; });
-        await this.wait(0.35);
-        if (!alive()) return;
-        await this.tween(0.25, (k) => { if (alive()) rig.parts.armR.rotation.x = -0.55 * (1 - k); });
-      } else if (fx === 'dodge') {
-        this.sound.buff();
-        const start = rig.group.position.clone();
-        const hopDir = new THREE.Vector3(side === 'player' ? -0.55 : 0.55, 0, 0.75);
-        await this.tween(0.55, (k) => {
-          if (!alive()) return;
-          rig.group.position.copy(start).addScaledVector(hopDir, Math.sin(k * Math.PI * 0.5));
-          rig.group.position.y = start.y + Math.sin(k * Math.PI) * 0.42;
-        });
-        if (!alive()) return;
-        rig.group.position.copy(start);
-        this.effects.burst(this.baseWorld(side), { color, count: 10, speed: 1.4, size: 0.055, life: 0.4, gravity: 0 });
-      } else {
-        this.sound.buff();
-        this.effects.burst(this.chestWorld(side), { color, count: 15, speed: 1.7, size: 0.07, life: 0.55, gravity: 1.1 });
-        this.effects.ring(this.baseWorld(side), color, 1.6, 0.5);
-        await this.tween(0.3, (k) => { if (alive()) rig.parts.armR.rotation.x = -0.75 * k; });
-        await this.wait(0.3);
-        if (!alive()) return;
-        await this.tween(0.25, (k) => { if (alive()) rig.parts.armR.rotation.x = -0.75 * (1 - k); });
-      }
-    } finally {
-      if (alive()) {
-        rig.isActing = false;
-        rig.parts.armR.rotation.x = 0;
-        rig.parts.armL.rotation.x = 0;
-        rig.parts.torso.rotation.set(0, 0, 0);
-        rig.parts.head.rotation.y = 0;
-        if (rig.previewShield) { this.setShield(side, false); rig.previewShield = false; }
-      }
-    }
-  }
-
-  // Отменить превью-реакцию (карту сняли с выбора)
-  cancelPreview(side) {
-    const rig = this.rigs[side];
-    if (!rig) return;
-    rig.previewId = (rig.previewId || 0) + 1;
-    rig.isActing = false;
-    rig.parts.armR.rotation.x = 0;
-    rig.parts.armL.rotation.x = 0;
-    rig.parts.torso.rotation.set(0, 0, 0);
-    rig.parts.head.rotation.y = 0;
-    rig.group.position.copy(POSITIONS[side]);
-    if (rig.previewShield) { this.setShield(side, false); rig.previewShield = false; }
   }
 
   async playDefeat(side) {

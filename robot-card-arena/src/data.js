@@ -41,6 +41,26 @@ export const CARDS = {
     damage: 30, hits: 1, fx: 'cannon', icon: 'cannon', color: 0xb44cff,
     desc: '30 ед. урона',
   },
+  fan: {
+    id: 'fan', name: 'Веер бластеров', type: 'attack', cost: 2,
+    damage: 7, hits: 3, fx: 'projectile', icon: 'burst', color: 0xffb03a,
+    desc: '7 ед. урона × 3',
+  },
+  railgun: {
+    id: 'railgun', name: 'Рельсотрон', type: 'attack', cost: 3,
+    damage: 24, hits: 1, fx: 'cannon', icon: 'cannon', color: 0x38e1ff, shield: 10,
+    desc: '24 урона, щит +10',
+  },
+  comboRocket: {
+    id: 'comboRocket', name: 'Удар с подзарядкой', type: 'attack', cost: 2,
+    damage: 16, hits: 1, fx: 'melee', icon: 'rocket', color: 0xff3c6e, heal: 8,
+    desc: '16 урона, ремонт +8',
+  },
+  cryo: {
+    id: 'cryo', name: 'Крио-заряд', type: 'attack', cost: 1,
+    damage: 9, hits: 1, fx: 'projectile', icon: 'bolt', color: 0x7ddcff, nextBonus: 6,
+    desc: '9 урона, следующая атака +6',
+  },
   // ---------- ЗАЩИТА ----------
   shield: {
     id: 'shield', name: 'Энергощит', type: 'defense', cost: 1,
@@ -62,6 +82,21 @@ export const CARDS = {
     heal: 22, fx: 'heal', icon: 'repair', color: 0x4dff88,
     desc: 'Восстановить 22 HP',
   },
+  emergency: {
+    id: 'emergency', name: 'Аварийный барьер', type: 'defense', cost: 2,
+    shield: 20, heal: 10, fx: 'shield', icon: 'shieldPlus', color: 0x38e1ff,
+    desc: 'Щит +20 и ремонт +10',
+  },
+  doubleDodge: {
+    id: 'doubleDodge', name: 'Двойной манёвр', type: 'defense', cost: 2,
+    evasion: 2, fx: 'dodge', icon: 'dodge', color: 0x7dffce,
+    desc: 'Следующие 2 удара — мимо',
+  },
+  reactive: {
+    id: 'reactive', name: 'Отражающий щит', type: 'defense', cost: 2,
+    shield: 16, nextBonus: 8, fx: 'shield', icon: 'shield', color: 0xb44cff,
+    desc: 'Щит +16, следующая атака +8',
+  },
   // ---------- ПОДДЕРЖКА ----------
   reload: {
     id: 'reload', name: 'Перезагрузка', type: 'support', cost: 1,
@@ -73,13 +108,25 @@ export const CARDS = {
     nextBonus: 10, fx: 'buff', icon: 'charge', color: 0xffd23f,
     desc: 'Следующая атака +10',
   },
+  energyCell: {
+    id: 'energyCell', name: 'Энергоячейка', type: 'support', cost: 1,
+    energy: 2, fx: 'buff', icon: 'battery', color: 0xffe14d,
+    desc: 'Получить 2 энергии сейчас',
+  },
+  tactical: {
+    id: 'tactical', name: 'Тактический анализ', type: 'support', cost: 1,
+    draw: 2, nextBonus: 5, fx: 'buff', icon: 'charge', color: 0x7ddcff,
+    desc: 'Взять 2 карты, следующая атака +5',
+  },
 };
 
 // Рецепт колоды игрока (22 карты). Настраируйте баланс здесь.
 export const DECK_RECIPE = [
-  ['laser', 6], ['volley', 3], ['rocketPunch', 3], ['cannon', 2],
+  ['laser', 4], ['volley', 3], ['rocketPunch', 3], ['cannon', 2],
+  ['fan', 2], ['railgun', 2], ['comboRocket', 2], ['cryo', 3],
   ['shield', 4], ['aegis', 2], ['dodge', 2], ['repair', 2],
-  ['reload', 2], ['overcharge', 2],
+  ['emergency', 2], ['doubleDodge', 2], ['reactive', 2],
+  ['reload', 2], ['overcharge', 2], ['energyCell', 2], ['tactical', 2],
 ].flatMap(([id, n]) => Array(n).fill(id));
 
 // weapons: 'cannon' | 'shield' | 'tesla' — внешний вид рук робота.
@@ -138,6 +185,7 @@ export function cardStat(card) {
   if (card.evasion) return 'МИМО';
   if (card.draw) return `+${card.draw}`;
   if (card.nextBonus) return `+${card.nextBonus}`;
+  if (card.energy) return `+${card.energy}`;
   return '';
 }
 

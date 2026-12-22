@@ -317,6 +317,7 @@ button { font-family: inherit; cursor: pointer; }
   margin: 0 -14px;
   border-radius: 15px; border: 2px solid;
   padding: 9px 10px 8px;
+  display: flex; flex-direction: column;
   color: var(--text); text-align: left;
   background:
     linear-gradient(165deg, rgba(255,255,255,.14), transparent 38%),
@@ -334,6 +335,19 @@ button { font-family: inherit; cursor: pointer; }
   transition: transform .5s ease; pointer-events: none;
 }
 .game-card:hover::before { transform: translateX(40%); }
+.game-card::after {
+  content: ''; position: absolute; inset: 5px; z-index: 3;
+  border: 1px solid rgba(255,255,255,.16); border-radius: 10px;
+  pointer-events: none;
+}
+.game-card .corner {
+  position: absolute; width: 16px; height: 16px; z-index: 4; pointer-events: none;
+  border-color: var(--accent, #fff); opacity: .9;
+}
+.corner.c-tl { top: 5px; left: 5px; border-top: 2px solid var(--accent); border-left: 2px solid; border-top-left-radius: 8px; }
+.corner.c-tr { top: 5px; right: 5px; border-top: 2px solid var(--accent); border-right: 2px solid; border-top-right-radius: 8px; }
+.corner.c-bl { bottom: 5px; left: 5px; border-bottom: 2px solid var(--accent); border-left: 2px solid; border-bottom-left-radius: 8px; }
+.corner.c-br { bottom: 5px; right: 5px; border-bottom: 2px solid var(--accent); border-right: 2px solid; border-bottom-right-radius: 8px; }
 .game-card.type-attack { border-color: #ff7a3d; box-shadow: 0 14px 30px rgba(0,0,0,.55), 0 0 18px rgba(255,122,61,.28); }
 .game-card.type-defense { border-color: #38b6ff; box-shadow: 0 14px 30px rgba(0,0,0,.55), 0 0 18px rgba(56,182,255,.28); }
 .game-card.type-support { border-color: #ffd23f; box-shadow: 0 14px 30px rgba(0,0,0,.55), 0 0 18px rgba(255,210,63,.25); }
@@ -370,38 +384,62 @@ button { font-family: inherit; cursor: pointer; }
 }
 .card-cost span { transform: rotate(-45deg); }
 .card-cost.too-expensive { background: radial-gradient(circle at 35% 30%, #ffb3ba, #ff4d5e 65%, #a4133c); color: #fff; }
-.card-icon-wrap {
+.card-art {
   position: relative; z-index: 1;
-  margin: 9px auto 3px; width: 72px; height: 72px;
+  flex: 1 1 auto; min-height: 66px;
+  margin: 7px 0 4px;
   display: grid; place-items: center;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  border-radius: 11px; overflow: hidden;
+  color: var(--accent, #fff);
+  border: 1px solid color-mix(in srgb, var(--accent, #ffffff) 65%, rgba(255,255,255,.35));
   background:
-    radial-gradient(circle at 50% 28%, rgba(255,255,255,.38), transparent 52%),
-    radial-gradient(circle at 50% 58%, rgba(255,255,255,.10), rgba(0,0,0,.46) 78%);
-  box-shadow: inset 0 0 0 2px rgba(255,255,255,.14), inset 0 -12px 20px rgba(0,0,0,.35);
+    radial-gradient(circle at 50% 8%, color-mix(in srgb, var(--accent, #ffffff) 52%, transparent), transparent 62%),
+    linear-gradient(180deg, rgba(255,255,255,.14), rgba(0,0,0,.30)),
+    linear-gradient(160deg, #2c3d68, #131e3a);
+  box-shadow: inset 0 0 22px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.25);
 }
-.card-icon-wrap::after {
-  content: ''; position: absolute; inset: 5px;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: linear-gradient(160deg, rgba(255,255,255,.20), transparent 45%, rgba(0,0,0,.18));
+.card-art::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .8;
+}
+.type-attack .card-art::before {
+  background: repeating-linear-gradient(115deg, transparent 0 12px, color-mix(in srgb, var(--accent) 26%, transparent) 12px 13px);
+}
+.type-defense .card-art::before {
+  background: repeating-radial-gradient(circle at 50% 58%, transparent 0 12px, color-mix(in srgb, var(--accent) 26%, transparent) 12px 13px);
+}
+.type-support .card-art::before {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--accent) 75%, transparent) 1.4px, transparent 2px);
+  background-size: 21px 21px; opacity: .5;
+}
+.card-art::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 30%;
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,.38));
   pointer-events: none;
 }
-.type-attack .card-icon-wrap { color: #ffa25e; background: radial-gradient(circle at 50% 28%, rgba(255,214,150,.5), transparent 52%), radial-gradient(circle at 50% 58%, rgba(255,122,61,.30), rgba(20,8,20,.55) 78%); }
-.type-defense .card-icon-wrap { color: #7ddcff; background: radial-gradient(circle at 50% 28%, rgba(190,240,255,.48), transparent 52%), radial-gradient(circle at 50% 58%, rgba(56,182,255,.30), rgba(4,16,34,.55) 78%); }
-.type-support .card-icon-wrap { color: #ffe14d; background: radial-gradient(circle at 50% 28%, rgba(255,246,170,.5), transparent 52%), radial-gradient(circle at 50% 58%, rgba(255,210,63,.28), rgba(24,18,4,.55) 78%); }
-.card-icon-svg {
-  width: 44px; height: 44px; position: relative; z-index: 1;
-  filter: drop-shadow(0 4px 7px rgba(0,0,0,.55)) drop-shadow(0 0 9px currentColor);
+.art-orbit {
+  position: absolute; left: 50%; top: 50%; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.art-orbit.o1 { width: 88px; height: 88px; border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent); animation: orbitSpin 14s linear infinite; }
+.art-orbit.o2 { width: 108px; height: 108px; border: 1px dashed color-mix(in srgb, var(--accent) 38%, transparent); animation: orbitSpin 22s linear infinite reverse; }
+@keyframes orbitSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.card-art-svg {
+  width: 56px; height: 56px; position: relative; z-index: 1;
+  filter: drop-shadow(0 5px 8px rgba(0,0,0,.6)) drop-shadow(0 0 11px var(--accent, currentColor));
   transition: transform .18s ease, filter .18s ease;
 }
-.game-card:hover .card-icon-svg { transform: scale(1.14) rotate(-3deg); }
-.game-card.selected .card-icon-svg { animation: iconPulse 1s ease-in-out infinite; }
-@keyframes iconPulse { 50% { transform: scale(1.13); filter: drop-shadow(0 4px 7px rgba(0,0,0,.55)) drop-shadow(0 0 18px currentColor); } }
+.game-card:hover .card-art-svg { transform: scale(1.13) rotate(-3deg); }
+.game-card.selected .card-art-svg { animation: iconPulse 1s ease-in-out infinite; }
+@keyframes iconPulse { 50% { transform: scale(1.12); filter: drop-shadow(0 5px 8px rgba(0,0,0,.6)) drop-shadow(0 0 20px var(--accent, currentColor)); } }
 .card-name {
   position: relative; z-index: 2;
   font-family: 'Russo One', 'Exo 2', sans-serif; font-size: clamp(11px, 1.25vw, 14.5px); font-weight: 700;
   letter-spacing: .03em; text-align: center; line-height: 1.15; min-height: 2.3em;
   display: flex; align-items: center; justify-content: center;
+  padding: 3px 6px 4px; margin-top: 1px;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: linear-gradient(180deg, rgba(255,255,255,.07), transparent);
 }
 .card-desc {
   position: relative; z-index: 2; text-align: center;
@@ -409,13 +447,23 @@ button { font-family: inherit; cursor: pointer; }
   min-height: 2.4em; display: flex; align-items: center; justify-content: center;
 }
 .card-stat {
-  position: relative; z-index: 2; margin-top: 4px;
-  font-family: 'Russo One', 'Exo 2', sans-serif; font-size: clamp(17px, 2vw, 23px); font-weight: 900;
-  text-align: center; letter-spacing: .03em;
+  position: relative; z-index: 2;
+  margin: 5px auto 1px; padding: 5px 14px 6px;
+  display: flex; align-items: baseline; gap: 7px;
+  width: fit-content; max-width: 100%;
+  border-radius: 999px;
+  color: #141021;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 88%, #ffffff), var(--accent) 62%, color-mix(in srgb, var(--accent) 72%, #000000));
+  border: 1px solid rgba(255,255,255,.55);
+  box-shadow: 0 5px 14px rgba(0,0,0,.4), 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 1px 0 rgba(255,255,255,.6);
 }
-.type-attack .card-stat { color: #ffb03a; text-shadow: 0 0 14px rgba(255,122,61,.6); }
-.type-defense .card-stat { color: #7ddcff; text-shadow: 0 0 14px rgba(56,182,255,.6); }
-.type-support .card-stat { color: var(--gold); text-shadow: 0 0 14px rgba(255,210,63,.55); }
+.stat-label {
+  font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; opacity: .72;
+}
+.card-stat strong {
+  font-family: 'Russo One', 'Exo 2', sans-serif; font-weight: 900;
+  font-size: clamp(16px, 1.9vw, 22px); line-height: 1; letter-spacing: .02em;
+}
 .card-hint-line { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; }
 .type-attack .card-hint-line { background: linear-gradient(90deg, transparent, #ff7a3d, transparent); }
 .type-defense .card-hint-line { background: linear-gradient(90deg, transparent, #38b6ff, transparent); }

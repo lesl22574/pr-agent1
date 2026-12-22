@@ -201,7 +201,7 @@ function renderFighter(side, v, isPlayer, g) {
     orbs.innerHTML = '';
     if (isPlayer) {
       const reserved = g.selectedCost();
-      for (let i = 0; i < v.maxEnergy; i++) {
+      for (let i = 0; i < Math.max(v.maxEnergy, v.energy); i++) {
         const o = document.createElement('span');
         o.className = 'energy-orb' + (i >= v.energy ? ' spent' : i >= v.energy - reserved ? ' reserved' : '');
         orbs.appendChild(o);
@@ -242,28 +242,34 @@ function renderHand(g) {
     btn.className = `game-card ${meta.className}${isSelected ? ' selected' : ''}${!affordable && !isSelected ? ' unaffordable' : ''}`;
     const rot = (i - (cards.length - 1) / 2) * 3.2;
     btn.style.setProperty('--rot', `${rot}deg`);
+    btn.style.setProperty('--accent', hexToCss(card.color));
     btn.style.zIndex = isSelected ? 31 : 10 + i;
     btn.disabled = !myTurn;
     btn.setAttribute('aria-label', `${card.name}: ${card.desc}, стоимость ${card.cost}`);
+    const statLabel = card.type === 'attack' ? 'урон'
+      : card.energy ? 'энергия'
+      : card.evasion ? 'манёвр'
+      : card.shield ? 'щит'
+      : card.heal ? 'ремонт'
+      : 'эффект';
     btn.innerHTML = `
+      <span class="corner c-tl"></span><span class="corner c-tr"></span>
+      <span class="corner c-bl"></span><span class="corner c-br"></span>
       <div class="card-top">
         <span class="card-type">${meta.label}</span>
         <span class="card-cost ${affordable ? '' : 'too-expensive'}"><span>${card.cost}</span></span>
       </div>
-      <div class="card-icon-wrap">${iconSvg(card.icon)}</div>
+      <div class="card-art">
+        <span class="art-orbit o1"></span><span class="art-orbit o2"></span>
+        ${iconSvg(card.icon, 'card-art-svg')}
+      </div>
       <div class="card-name">${card.name}</div>
       <div class="card-desc">${card.desc}</div>
-      <div class="card-stat">${cardStat(card)}</div>
+      <div class="card-stat"><span class="stat-label">${statLabel}</span><strong>${cardStat(card)}</strong></div>
       <div class="card-hint-line"></div>`;
     btn.addEventListener('click', () => {
-      const wasSelected = g.selected.has(inst.uid);
       const ok = g.toggleCard(inst.uid);
-      if (ok && !wasSelected) {
-        // Свой робот сразу реагирует на выбранную карту
-        scene.previewCard('player', card);
-      } else if (ok && wasSelected) {
-        scene.cancelPreview('player');
-      } else if (!ok && !isSelected) {
+      if (!ok && !isSelected) {
         btn.classList.add('shake');
         setTimeout(() => btn.classList.remove('shake'), 320);
       }

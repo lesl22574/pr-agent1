@@ -190,6 +190,13 @@ export class RobotCardGame {
       this.notify();
       await this.scene.wait(0.18);
     }
+
+    // Вторичный эффект атакующих карт: щит себе, ремонт, энергия и т.п.
+    const hasSecondary = card.shield || card.heal || card.evasion || card.draw || card.nextBonus || card.energy;
+    if (isAttack && hasSecondary && target.hp > 0) {
+      this.applyNonAttack(owner, card, ownerSide);
+      this.notify();
+    }
   }
 
   // Один удар: бонус к урону -> уклонение -> щит -> здоровье.
@@ -259,6 +266,12 @@ export class RobotCardGame {
       parts.push(`следующая атака +${card.nextBonus}`);
       this.cb.onFloatingText?.(ownerSide, `+${card.nextBonus} К АТАКЕ`, 'buff');
     }
+    if (card.energy) {
+      const before = owner.energy;
+      owner.energy = Math.min(owner.maxEnergy + 3, owner.energy + card.energy);
+      parts.push(`+${owner.energy - before} энергии`);
+      this.cb.onFloatingText?.(ownerSide, `+${owner.energy - before} ЭНЕРГИИ`, 'buff');
+    }
     if (parts.length) this.log(`«${card.name}»: ${parts.join(', ')}.`, ownerSide === 'player' ? 'player' : 'enemy');
   }
 
@@ -284,6 +297,8 @@ export class RobotCardGame {
         s += 8;
       } else if (c.draw) {
         s += 5;
+      } else if (c.energy) {
+        s += 9;
       } else if (c.nextBonus) {
         s += 7;
       }
