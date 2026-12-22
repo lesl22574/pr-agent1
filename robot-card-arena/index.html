@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Меха-Арена — карточные бои роботов</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 3D-сцена -->
+    <div id="scene-container" aria-hidden="true"></div>
+    <div class="vignette"></div>
+    <div id="fx-layer" aria-hidden="true"></div>
+
+    <!-- Верхняя панель -->
+    <header class="topbar">
+      <div class="logo">
+        <span class="logo-mark" id="logo-icon"></span>
+        <div>
+          <div class="logo-title">МЕХА-АРЕНА</div>
+          <div class="logo-sub">карточные бои роботов</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="btn-help" class="icon-btn" type="button" title="Как играть">?</button>
+        <button id="btn-sound" class="icon-btn" type="button" title="Звук">♪</button>
+        <button id="btn-restart" class="icon-btn" type="button" title="Начать заново">↻</button>
+      </div>
+    </header>
+
+    <!-- Панели бойцов -->
+    <aside class="fighter-panel panel-player" id="panel-player">
+      <div class="fighter-head">
+        <span class="fighter-badge badge-player" id="badge-player"></span>
+        <div class="fighter-names">
+          <div class="fighter-name" id="name-player">Вы</div>
+          <div class="fighter-class" id="class-player">—</div>
+        </div>
+        <span class="bonus-chip" id="bonus-player"></span>
+      </div>
+      <div class="hp-row">
+        <div class="hp-bar"><div class="hp-fill fill-player" id="hp-player"></div><div class="shield-fill" id="shield-player"></div></div>
+        <div class="hp-text" id="hptext-player">100 / 100</div>
+      </div>
+      <div class="fighter-meta">
+        <span class="energy-orbs" id="energy-player"></span>
+        <span class="status-chip shield-chip" id="status-shield-player" hidden>Щит: 0</span>
+        <span class="status-chip" id="status-evasion-player" hidden>Уклонение</span>
+        <span class="status-chip buff-chip" id="status-buff-player" hidden></span>
+      </div>
+    </aside>
+
+    <aside class="fighter-panel panel-enemy" id="panel-enemy">
+      <div class="fighter-head">
+        <span class="bonus-chip" id="bonus-enemy"></span>
+        <div class="fighter-names right">
+          <div class="fighter-name" id="name-enemy">Враг</div>
+          <div class="fighter-class" id="class-enemy">—</div>
+        </div>
+        <span class="fighter-badge badge-enemy" id="badge-enemy"></span>
+      </div>
+      <div class="hp-row reverse">
+        <div class="hp-bar"><div class="hp-fill fill-enemy" id="hp-enemy"></div><div class="shield-fill" id="shield-enemy"></div></div>
+        <div class="hp-text" id="hptext-enemy">100 / 100</div>
+      </div>
+      <div class="fighter-meta right">
+        <span class="status-chip shield-chip" id="status-shield-enemy" hidden>Щит: 0</span>
+        <span class="status-chip" id="status-evasion-enemy" hidden>Уклонение</span>
+        <span class="status-chip buff-chip" id="status-buff-enemy" hidden></span>
+        <span class="deck-info" id="deck-enemy">Колода: —</span>
+      </div>
+    </aside>
+
+    <!-- Центр сверху -->
+    <div class="center-hud">
+      <div class="round-pill" id="round-pill">Раунд 1</div>
+      <div class="phase-pill" id="phase-pill">Ваш ход</div>
+    </div>
+    <div class="banner" id="banner" aria-live="polite">
+      <div class="banner-title" id="banner-title">Ваш ход</div>
+      <div class="banner-sub" id="banner-sub"></div>
+    </div>
+    <div class="played-tray" id="played-tray" aria-hidden="true"></div>
+
+    <!-- Журнал боя -->
+    <aside class="log-panel" id="log-panel">
+      <div class="log-title">Журнал боя</div>
+      <div class="log-list" id="log-list"></div>
+    </aside>
+
+    <!-- Рука карт и управление -->
+    <div class="bottom-ui">
+      <div class="deck-pile" id="deck-pile" title="Ваша колода">
+        <span class="deck-count" id="deck-count">0</span>
+        <span class="deck-label">колода</span>
+      </div>
+      <div class="hand" id="hand" role="group" aria-label="Ваши карты"></div>
+      <div class="turn-controls">
+        <div class="selected-info" id="selected-info">Карты не выбраны</div>
+        <button id="btn-end-turn" class="end-turn-btn" type="button">
+          <span class="end-turn-main">Завершить ход</span>
+          <span class="end-turn-cost" id="end-turn-cost">0 энергии</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Выбор робота -->
+    <div class="overlay" id="intro-overlay">
+      <div class="intro-box">
+        <div class="intro-kicker">Прототип карточной битвы</div>
+        <h1>Меха-Арена</h1>
+        <p class="intro-text">Выберите боевого робота, соберите комбинацию из карт атаки и защиты и отправьте его в бой. Роботы сражаются в 3D, а карты вы держите в руке, как в классической карточной игре.</p>
+        <div class="robot-choice" id="robot-choice"></div>
+        <button id="btn-start" class="start-btn" type="button">В бой!</button>
+        <p class="intro-hint">Левый клик по карте — выбрать или отменить выбор. Энергия обновляется каждый раунд.</p>
+      </div>
+    </div>
+
+    <!-- Помощь -->
+    <div class="overlay hidden" id="help-overlay">
+      <div class="help-box">
+        <button class="close-btn" id="btn-help-close" type="button" aria-label="Закрыть">×</button>
+        <h2>Как играть</h2>
+        <ol>
+          <li><strong>Выберите карты.</strong> Клик по карте добавляет её в очередь хода. Клик повторно — снимает выбор.</li>
+          <li><strong>Следите за энергией.</strong> Каждая карта стоит энергию. В начале вашего хода энергия восстанавливается полностью.</li>
+          <li><strong>Атакуйте и защищайтесь.</strong> Красные карты наносят урон, синие дают щит, уклонение и ремонт. Щит срабатывает первым и защищает на протяжении всего хода врага.</li>
+          <li><strong>Завершите ход.</strong> Роботы по очереди разыгрывают выбранные карты, а затем ходит враг под управлением ИИ.</li>
+          <li><strong>Побеждает тот</strong>, кто первым доведёт здоровье робота соперника до нуля.</li>
+        </ol>
+        <h3>Подсказки</h3>
+        <ul>
+          <li>Карта «Перезагрузка» доберёт карты — они пригодятся уже в следующем раунде.</li>
+          <li>«Усилитель урона» лучше разыгрывать перед самой сильной атакой.</li>
+          <li>Несыгранные карты остаются в руке, поэтому можно беречь сильные карты на удобный момент.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Финал -->
+    <div class="overlay hidden" id="end-overlay">
+      <div class="end-box">
+        <div class="end-kicker" id="end-kicker">Бой завершён</div>
+        <h2 id="end-title">Победа!</h2>
+        <p id="end-text"></p>
+        <div class="end-stats" id="end-stats"></div>
+        <div class="end-actions">
+          <button id="btn-again" class="start-btn" type="button">Ещё бой</button>
+          <button id="btn-change-robot" class="ghost-btn" type="button">Сменить робота</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.min.js"
+    }
+  }
+  </script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
