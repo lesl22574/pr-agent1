@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { RobotArenaScene } from './scene3d.js';
 import { RobotCardGame } from './game.js';
 import { CARDS, CARD_TYPE_META, ROBOT_DEFS, iconSvg, cardStat } from './data.js';
+import { initYandexGames, gameReady, getLanguage, showFullscreenAd } from './yandex.js';
 
 const $ = (id) => document.getElementById(id);
 const container = $('scene-container');
@@ -80,6 +81,11 @@ function buildRobotChoice() {
   }
 }
 buildRobotChoice();
+
+// Yandex Games SDK (подключается по URL в src/yandex.js):
+// язык пока заглушка 'ru', после инициализации сигнализируем готовность игры.
+document.documentElement.lang = getLanguage();
+initYandexGames().then(() => gameReady());
 
 // ---------------- Игровые callbacks ----------------
 const callbacks = {
@@ -334,6 +340,8 @@ function showEnd(winner, stats) {
     <span class="end-stat">Раундов: <b>${stats.round}</b></span>
     <span class="end-stat">Ваш робот: <b>${stats.playerHp} HP</b></span>
     <span class="end-stat">Враг: <b>${stats.enemyHp} HP</b></span>`;
+  // Реклама после боя: пока заглушка в src/yandex.js (ничего не показывает)
+  showFullscreenAd();
   setTimeout(() => els.endOverlay.classList.remove('hidden'), 450);
 }
 
