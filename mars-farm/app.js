@@ -827,23 +827,16 @@
   // src/game/Game.js
   var THREE5 = window.THREE;
   var { OrbitControls } = window;
-  var { UnrealBloomPass } = window;
   var Game = class {
     constructor(canvas2) {
       this.canvas = canvas2;
-      const gl = canvas2.getContext("webgl2", {
+      const gl = canvas2.getContext("webgl", {
         antialias: true,
         alpha: false,
         powerPreference: "high-performance"
-      });
-      if (!gl) throw new Error("WebGL 2 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D");
-      this.hdrSupported = Boolean(gl.getExtension("EXT_color_buffer_float"));
-      this.renderer = new THREE5.WebGLRenderer({
-        canvas: canvas2,
-        context: gl,
-        antialias: true,
-        ...this.hdrSupported ? { outputBufferType: THREE5.HalfFloatType } : {}
-      });
+      }) || canvas2.getContext("experimental-webgl");
+      if (!gl) throw new Error("WebGL 1 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D");
+      this.renderer = new THREE5.WebGL1Renderer({ canvas: canvas2, context: gl, antialias: true });
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE5.PCFShadowMap;
       this.renderer.toneMapping = THREE5.ACESFilmicToneMapping;
@@ -905,8 +898,6 @@
       this.dust = createDust(CONFIG.dustCount);
       this.scene.add(this.dust);
       this.farm = new Farm(this.scene);
-      this.bloom = this.hdrSupported ? new UnrealBloomPass(new THREE5.Vector2(1, 1), 0.35, 0.6, 0.82) : null;
-      if (this.bloom) this.renderer.setEffects([this.bloom]);
       this.credits = CONFIG.startCredits;
       this.water = CONFIG.startWater;
       this.energy = CONFIG.startEnergy;
@@ -925,8 +916,7 @@
       this.bindInput();
       this.resize();
       addEventListener("resize", () => this.resize());
-      this.clock = new THREE5.Timer();
-      this.clock.connect(document);
+      this.clock = new THREE5.Clock();
       this.elapsed = 0;
       this.renderer.setAnimationLoop(() => this.tick());
     }
@@ -982,7 +972,6 @@
       this.renderer.setSize(w, h, false);
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
-      if (this.bloom) this.bloom.setSize(w, h);
     }
     bindInput() {
       this.raycaster = new THREE5.Raycaster();
@@ -1052,7 +1041,6 @@
     }
     tick() {
       const dt = Math.min(this.clock.getDelta(), 0.1);
-      this.clock.update();
       if (!this.paused) {
         const sdt = dt * this.speed;
         this.elapsed += sdt;
@@ -1120,7 +1108,11 @@
     console.error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C 3D-\u0441\u0446\u0435\u043D\u0443:", error);
     const notice = document.createElement("div");
     notice.className = "render-error";
-    notice.innerHTML = "<strong>3D-\u0441\u0446\u0435\u043D\u0430 \u043D\u0435 \u0437\u0430\u043F\u0443\u0441\u0442\u0438\u043B\u0430\u0441\u044C</strong><span>\u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435, \u0447\u0442\u043E \u0432 Chrome \u0432\u043A\u043B\u044E\u0447\u0435\u043D\u043E \u0430\u043F\u043F\u0430\u0440\u0430\u0442\u043D\u043E\u0435 \u0443\u0441\u043A\u043E\u0440\u0435\u043D\u0438\u0435, \u0437\u0430\u0442\u0435\u043C \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u0431\u0440\u0430\u0443\u0437\u0435\u0440 \u0438 \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 index.html \u0441\u043D\u043E\u0432\u0430.</span>";
+    const title = document.createElement("strong");
+    title.textContent = "3D-\u0441\u0446\u0435\u043D\u0430 \u043D\u0435 \u0437\u0430\u043F\u0443\u0441\u0442\u0438\u043B\u0430\u0441\u044C";
+    const detail = document.createElement("span");
+    detail.textContent = `\u041F\u0440\u0438\u0447\u0438\u043D\u0430: ${error.message}. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0432\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 \u0430\u043F\u043F\u0430\u0440\u0430\u0442\u043D\u043E\u0433\u043E \u0443\u0441\u043A\u043E\u0440\u0435\u043D\u0438\u044F \u0432 Chrome (chrome://settings/system), \u0437\u0430\u0442\u0435\u043C \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u0431\u0440\u0430\u0443\u0437\u0435\u0440.`;
+    notice.append(title, detail);
     document.body.appendChild(notice);
   }
 })();

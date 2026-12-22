@@ -10,6 +10,10 @@ try {
   console.error('Не удалось запустить 3D-сцену:', error);
   const notice = document.createElement('div');
   notice.className = 'render-error';
-  notice.innerHTML = '<strong>3D-сцена не запустилась</strong><span>Проверьте, что в Chrome включено аппаратное ускорение, затем перезапустите браузер и откройте index.html снова.</span>';
+  const title = document.createElement('strong');
+  title.textContent = '3D-сцена не запустилась';
+  const detail = document.createElement('span');
+  detail.textContent = `Причина: ${error.message}. Проверьте включение аппаратного ускорения в Chrome (chrome://settings/system), затем перезапустите браузер.`;
+  notice.append(title, detail);
   document.body.appendChild(notice);
 }

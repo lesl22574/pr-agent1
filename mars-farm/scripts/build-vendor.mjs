@@ -1,6 +1,5 @@
-// Собирает классические (не модульные) версии three.js и нужных аддонов
-// в папку vendor/ — чтобы игра работала простым открытием index.html,
-// без сервера и без npm. Запуск: npm install && npm run build:vendor
+// Собирает классические (не модульные) версии three.js WebGL 1 и OrbitControls
+// в папку vendor/, чтобы index.html запускался без сервера и интернета.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { build } from 'esbuild';
 import { dirname, join } from 'node:path';
@@ -11,7 +10,7 @@ const threeDir = join(root, 'node_modules', 'three');
 const outDir = join(root, 'vendor');
 mkdirSync(outDir, { recursive: true });
 
-const HEADER = `// Сгенерировано скриптом scripts/build-vendor.mjs из three@0.188.0.
+const HEADER = `// Сгенерировано скриптом scripts/build-vendor.mjs из three@0.160.1.
 // Не редактируйте вручную — пересоберите скриптом.
 `;
 
@@ -45,16 +44,13 @@ function convertAddon(srcPath, outName) {
       const [orig, alias] = s.split(/\s+as\s+/);
       return `window.${(alias || orig).trim()} = ${orig.trim()};`;
     }).join('\n'));
+  code = code.replace(/[ \t]+$/gm, '');
   if (/^import\s|^export\s/m.test(code)) throw new Error(`В ${outName} остался import/export`);
   writeFileSync(join(outDir, outName), HEADER + `;(() => {\n${code}\n})();\n`);
   console.log(`vendor/${outName}`);
 }
 
 const jsm = join(threeDir, 'examples', 'jsm');
-convertAddon(join(jsm, 'postprocessing', 'Pass.js'), 'Pass.js');
-convertAddon(join(jsm, 'shaders', 'CopyShader.js'), 'CopyShader.js');
-convertAddon(join(jsm, 'shaders', 'LuminosityHighPassShader.js'), 'LuminosityHighPassShader.js');
-convertAddon(join(jsm, 'postprocessing', 'UnrealBloomPass.js'), 'UnrealBloomPass.js');
 convertAddon(join(jsm, 'controls', 'OrbitControls.js'), 'OrbitControls.js');
 
 console.log('Готово: vendor/ собран.');

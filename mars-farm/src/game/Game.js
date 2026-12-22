@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { CONFIG, COLORS } from '../config.js';
 import { CROPS } from '../data/crops.js';
 import { createTerrain, createFarmPad, createRocks } from '../world/terrain.js';
@@ -16,18 +15,12 @@ import { HUD } from '../ui/HUD.js';
 export class Game {
   constructor(canvas) {
     this.canvas = canvas;
-    // HDR-буфер и bloom поддерживаются не всеми комбинациями Chrome/GPU.
-    // Используем их только при наличии расширения для float render targets;
-    // иначе остаёмся на стандартном буфере, чтобы сцена всё равно рендерилась.
-    const gl = canvas.getContext('webgl2', {
+    // Запрашиваем именно WebGL 1, не WebGL 2.
+    const gl = canvas.getContext('webgl', {
       antialias: true, alpha: false, powerPreference: 'high-performance',
-    });
-    if (!gl) throw new Error('WebGL 2 недоступен');
-    this.hdrSupported = Boolean(gl.getExtension('EXT_color_buffer_float'));
-    this.renderer = new THREE.WebGLRenderer({
-      canvas, context: gl, antialias: true,
-      ...(this.hdrSupported ? { outputBufferType: THREE.HalfFloatType } : {}),
-    });
+    }) || canvas.getContext('experimental-webgl');
+    if (!gl) throw new Error('WebGL 1 недоступен');
+    this.renderer = new THREE.WebGL1Renderer({ canvas, context: gl, antialias: true });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -82,11 +75,8 @@ export class Game {
     this.dust = createDust(CONFIG.dustCount); this.scene.add(this.dust);
     this.farm = new Farm(this.scene);
 
-    // Постобработка: лёгкий bloom для свечения
-    this.bloom = this.hdrSupported
-      ? new UnrealBloomPass(new THREE.Vector2(1, 1), 0.35, 0.6, 0.82)
-      : null;
-    if (this.bloom) this.renderer.setEffects([this.bloom]);
+    // Отдельный postprocessing-проход не используется: проект работает
+    // на WebGL 1 и рендерит сцену напрямую.
 
     // Состояние игры
     this.credits = CONFIG.startCredits;
@@ -109,8 +99,7 @@ export class Game {
     this.resize();
     addEventListener('resize', () => this.resize());
 
-    this.clock = new THREE.Timer();
-    this.clock.connect(document);
+    this.clock = new THREE.Clock();
     this.elapsed = 0;
     this.renderer.setAnimationLoop(() => this.tick());
   }
@@ -170,7 +159,6 @@ export class Game {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    if (this.bloom) this.bloom.setSize(w, h);
   }
 
   bindInput() {
@@ -239,7 +227,6 @@ export class Game {
 
   tick() {
     const dt = Math.min(this.clock.getDelta(), 0.1);
-    this.clock.update();
     if (!this.paused) {
       const sdt = dt * this.speed;
       this.elapsed += sdt;

@@ -1,5 +1,5 @@
 // Сборка для запуска двойным кликом по index.html.
-// Скрипт собирает отдельные файлы: vendor/, app.js, styles.css и fonts/.
+// Скрипт собирает отдельные файлы: WebGL 1 vendor/, app.js, styles.css и fonts/.
 // Разработка исходников остаётся в src/; команда: npm run build:offline
 import { build } from 'esbuild';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -30,8 +30,7 @@ await build({
         let contents = readFileSync(path, 'utf8');
         contents = contents
           .replace(/import\s+\*\s+as\s+THREE\s+from\s+['"]three['"];?/g, 'const THREE = window.THREE;')
-          .replace(/import\s*\{\s*OrbitControls\s*\}\s*from\s*['"]three\/addons\/controls\/OrbitControls\.js['"];?/g, 'const { OrbitControls } = window;')
-          .replace(/import\s*\{\s*UnrealBloomPass\s*\}\s*from\s*['"]three\/addons\/postprocessing\/UnrealBloomPass\.js['"];?/g, 'const { UnrealBloomPass } = window;');
+          .replace(/import\s*\{\s*OrbitControls\s*\}\s*from\s*['"]three\/addons\/controls\/OrbitControls\.js['"];?/g, 'const { OrbitControls } = window;');
         return { contents, loader: 'js', resolveDir: dirname(path) };
       });
     },
@@ -69,10 +68,6 @@ html = html.replace(/<link\s+rel="stylesheet"\s+href="[^"]+"\s*\/>/,
   '<link rel="stylesheet" href="./styles.css" />');
 html = html.replace(/\s*<script\s+type="module"\s+src="[^"]+"\s*>\s*<\/script>/,
   '\n    <script defer src="./vendor/three.js"></script>\n' +
-  '    <script defer src="./vendor/Pass.js"></script>\n' +
-  '    <script defer src="./vendor/CopyShader.js"></script>\n' +
-  '    <script defer src="./vendor/LuminosityHighPassShader.js"></script>\n' +
-  '    <script defer src="./vendor/UnrealBloomPass.js"></script>\n' +
   '    <script defer src="./vendor/OrbitControls.js"></script>\n' +
   '    <script defer src="./app.js"></script>');
 if (html.includes('type="module"') || html.includes('/src/')) {
