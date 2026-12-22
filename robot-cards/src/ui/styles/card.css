@@ -1,0 +1,175 @@
+/*
+ * Карта. Единица измерения внутри — em, а сам em равен ширине карты / 10.5,
+ * поэтому любая карта масштабируется одной переменной --card-w.
+ */
+.card {
+  --cut: 0.95em;
+  --tone: var(--attack);
+  --tone-dark: var(--attack-dark);
+
+  position: relative;
+  display: block;
+  width: var(--card-w);
+  height: calc(var(--card-w) * 1.44);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: calc(var(--card-w) / 10.5);
+  line-height: 1.2;
+  text-align: left;
+  filter: drop-shadow(0 0.35em 0.5em rgb(20 14 46 / 0.42));
+}
+
+.card--defense {
+  --tone: var(--defense);
+  --tone-dark: var(--defense-dark);
+}
+
+/* Рамка со срезанными углами: верхний левый занимает цена. */
+.card__face {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+
+.card__paper {
+  position: absolute;
+  inset: 0.28em;
+  background: linear-gradient(200deg, #fffaf0 30%, var(--paper) 62%, var(--paper-dim));
+  clip-path: polygon(calc(var(--cut) - 0.1em) 0, 100% 0, 100% 100%, 0 100%, 0 calc(var(--cut) - 0.1em));
+}
+
+/* Рисунок с косым нижним краем. */
+.card__art {
+  position: absolute;
+  inset: 0.28em 0.28em auto;
+  width: calc(100% - 0.56em);
+  height: 8.5em;
+  object-fit: cover;
+  clip-path: polygon(calc(var(--cut) - 0.1em) 0, 100% 0, 100% 82%, 0 100%, 0 calc(var(--cut) - 0.1em));
+}
+
+/* Главное число: плашка цвета карты лежит на косом крае рисунка. */
+.card__stat {
+  position: absolute;
+  top: 6.65em;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.28em;
+  min-width: 3.9em;
+  height: 2.15em;
+  padding: 0 0.85em 0 0.6em;
+  background: linear-gradient(100deg, var(--tone) 55%, var(--tone-dark) 55.6%);
+  color: #fff;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.7em) 100%, 0 100%);
+}
+
+.card__stat b {
+  font-family: var(--display);
+  font-size: 1.7em;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.card__stat .icon {
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.card__stat--changed b {
+  color: var(--energy);
+}
+
+.card__body {
+  position: absolute;
+  top: 9.02em;
+  right: 0.5em;
+  left: 0.75em;
+  display: grid;
+  gap: 0.3em;
+}
+
+.card__name {
+  font-family: var(--display);
+  font-size: 0.98em;
+  font-weight: 700;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+/* Длинные названия набраны более узким начертанием того же шрифта. */
+.card__name--long {
+  font-stretch: 84%;
+}
+
+.card__text {
+  display: grid;
+  gap: 0.14em;
+  font-size: 0.78em;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink-soft);
+}
+
+.card__text b {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.card__text .card__number--up {
+  color: var(--up);
+}
+
+.card__text .card__number--down {
+  color: var(--down);
+}
+
+.card__type {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: 1.6em;
+  padding: 0 0 0.12em 0.95em;
+  background: var(--tone);
+  color: #fff;
+  font-family: var(--display);
+  font-size: 0.78em;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Цена — шестигранник энергии поверх срезанного угла. */
+.card__cost {
+  position: absolute;
+  top: -0.42em;
+  left: -0.42em;
+  width: 2.5em;
+  height: 2.75em;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  clip-path: var(--hexagon);
+}
+
+.card__cost::before {
+  content: '';
+  position: absolute;
+  inset: 0.25em;
+  background: linear-gradient(160deg, #ffe08a 45%, var(--energy) 45.6%);
+  clip-path: var(--hexagon);
+}
+
+.card__cost b {
+  position: relative;
+  font-family: var(--display);
+  font-size: 1.4em;
+  font-weight: 800;
+  line-height: 1;
+}

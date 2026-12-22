@@ -1,0 +1,80 @@
+@import '@fontsource-variable/tektur/standard.css';
+@import '@fontsource-variable/golos-text';
+
+:root {
+  /* Палитра плаката: чернила, бумага, атака, защита, энергия. */
+  --ink: #1d1838;
+  --ink-soft: #3b3566;
+  --paper: #fff2dc;
+  --paper-dim: #ecd9bd;
+  --attack: #ff5a45;
+  --attack-dark: #c4303f;
+  --defense: #18a99f;
+  --defense-dark: #0c6b78;
+  --energy: #ffc93c;
+  --up: #1f9d5b;
+  --down: #d1343f;
+
+  --display: 'Tektur Variable', 'Tektur', system-ui, sans-serif;
+  --body: 'Golos Text Variable', 'Golos Text', system-ui, sans-serif;
+
+  --snap: cubic-bezier(0.2, 0.9, 0.25, 1.15);
+  --hexagon: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--body);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+#scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Сообщение, если в браузере выключена трёхмерная графика. */
+.notice {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+}
+
+.notice h1 {
+  margin: 0;
+  color: var(--energy);
+  font: 800 clamp(26px, 6cqi, 44px) / 1.1 var(--display);
+}
+
+.notice p {
+  max-width: 34em;
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.5;
+}

@@ -1,0 +1,1090 @@
+/*
+ * Интерфейс боя. Размеры считаются от игрового окна (#game — контейнер),
+ * поэтому игра одинаково выглядит на весь экран и внутри другой страницы.
+ */
+.hud,
+.screens {
+  --card-w: clamp(92px, min(21.5cqh, 27cqw), 200px);
+}
+
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.35s, visibility 0.35s;
+}
+
+.hud--visible {
+  visibility: visible;
+  opacity: 1;
+}
+
+.hud button,
+.hud [data-tip] {
+  pointer-events: auto;
+}
+
+.icon {
+  display: block;
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+}
+
+/* ─── Верх: панели роботов ─────────────────────────────────────────────── */
+
+.hud__top {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  left: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.hud__top > .panel,
+.hud__opponent {
+  width: 100%;
+  max-width: 370px;
+}
+
+.hud__opponent {
+  justify-self: end;
+}
+
+.panel {
+  --fill: #2fd0c3;
+  --fill-dark: var(--defense);
+  position: relative;
+  margin-top: 16px;
+}
+
+.panel--opponent {
+  --fill: #ff8067;
+  --fill-dark: var(--attack);
+}
+
+.panel__plate {
+  padding: 9px 32px 14px 18px;
+  background: rgb(29 24 56 / 0.92);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+
+.panel--opponent .panel__plate {
+  padding: 9px 18px 14px 32px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+
+.panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-family: var(--display);
+}
+
+.panel--opponent .panel__head {
+  flex-direction: row-reverse;
+}
+
+.panel__name {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.panel__numbers {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--paper-dim);
+  white-space: nowrap;
+}
+
+.panel__numbers b {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--paper);
+}
+
+.bar {
+  position: relative;
+  height: 16px;
+  overflow: hidden;
+  background: var(--ink-soft);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+}
+
+.panel--opponent .bar {
+  transform: scaleX(-1);
+}
+
+.bar i {
+  position: absolute;
+  inset: 0;
+}
+
+.bar__fill,
+.bar__trail {
+  transform: scaleX(var(--share, 1));
+  transform-origin: left;
+}
+
+.bar__fill {
+  background: linear-gradient(var(--fill) 48%, var(--fill-dark) 48.5%);
+  transition: transform 0.18s ease-out;
+}
+
+/* Светлый след показывает, сколько прочности ушло только что. */
+.bar__trail {
+  background: var(--paper);
+  transition: transform 0.55s 0.4s ease-in;
+}
+
+/* Полоски — потеря, которую обещает прогноз. */
+.bar .bar__loss {
+  right: auto;
+  left: calc(var(--from, 0) * 100%);
+  width: calc(var(--size, 0) * 100%);
+  background: repeating-linear-gradient(-58deg, var(--energy) 0 5px, var(--ink) 5px 10px);
+  transition: left 0.25s, width 0.25s;
+}
+
+.panel--low .bar__fill {
+  animation: low 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes low {
+  to {
+    filter: brightness(1.45);
+  }
+}
+
+.panel__shield {
+  position: absolute;
+  top: 18px;
+  right: -21px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 52px;
+  background: linear-gradient(90deg, #a9ecff 50%, #62cdf2 50.5%);
+  clip-path: polygon(50% 0, 100% 14%, 100% 58%, 50% 100%, 0 58%, 0 14%);
+  color: var(--ink);
+  font-family: var(--display);
+  transform: scale(0);
+  transition: transform 0.28s var(--snap);
+}
+
+.panel--opponent .panel__shield {
+  right: auto;
+  left: -21px;
+}
+
+.panel__shield--visible {
+  transform: scale(1);
+}
+
+.panel__shield b {
+  margin-top: -5px;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.panel__statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 30px;
+  margin: 7px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel--opponent .panel__statuses {
+  flex-direction: row-reverse;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  background: rgb(29 24 56 / 0.92);
+  color: #ffab7a;
+  font-family: var(--display);
+  font-size: 16px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  animation: appear 0.25s var(--snap);
+}
+
+.status--good {
+  color: #8df2dc;
+}
+
+.status b {
+  color: var(--paper);
+}
+
+/* ─── Номер боя и кнопки — ярлычок у верхнего края ─────────────────────── */
+
+.fight {
+  justify-self: center;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 14px;
+  padding: 8px 12px 10px 22px;
+  background: rgb(29 24 56 / 0.92);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 14px 100%);
+}
+
+.fight p {
+  margin: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.fight__title {
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.fight__place {
+  grid-row: 2;
+  font-size: 13px;
+  color: var(--paper-dim);
+}
+
+.tools {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  display: flex;
+  gap: 4px;
+  margin-right: 10px;
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--paper);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.tool:hover {
+  color: var(--energy);
+}
+
+/* ─── План соперника ───────────────────────────────────────────────────── */
+
+.plan {
+  position: relative;
+  margin-top: 6px;
+  text-align: right;
+  transition: opacity 0.25s;
+}
+
+.plan--empty {
+  opacity: 0;
+}
+
+.plan__title {
+  display: inline-block;
+  margin: 0 0 5px;
+  padding: 3px 10px 4px;
+  background: rgb(29 24 56 / 0.92);
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.plan__cards {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan__card {
+  --tone: var(--attack);
+  position: relative;
+  display: block;
+  width: 70px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  animation: appear 0.3s var(--snap) backwards;
+  cursor: help;
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+.plan li:nth-child(2) .plan__card {
+  animation-delay: 0.08s;
+}
+
+.plan li:nth-child(3) .plan__card {
+  animation-delay: 0.16s;
+}
+
+.plan__card--defense {
+  --tone: var(--defense);
+}
+
+.plan__card--played {
+  opacity: 0.25;
+  transform: translateY(-4px);
+}
+
+.plan__card img {
+  position: absolute;
+  inset: 3px 3px auto;
+  width: calc(100% - 6px);
+  height: 38px;
+  object-fit: cover;
+}
+
+.plan__stat {
+  position: absolute;
+  inset: auto 3px 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  background: var(--tone);
+  color: #fff;
+  font-family: var(--display);
+  font-size: 13px;
+}
+
+.plan__stat b {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.plan__preview {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 12px);
+  right: 0;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.plan__preview--visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ─── Низ: энергия, рука, конец хода ───────────────────────────────────── */
+
+.hud__bottom {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  left: 16px;
+  transition: opacity 0.35s, transform 0.35s, visibility 0.35s;
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) 200px;
+  align-items: end;
+  gap: 14px;
+}
+
+.hud[data-phase='idle'] .hud__bottom {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+.hud__side {
+  display: grid;
+  gap: 8px;
+}
+
+.energy {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 102px;
+  background: linear-gradient(160deg, #ffe08a 46%, var(--energy) 46.5%);
+  clip-path: var(--hexagon);
+  color: var(--ink);
+  font-family: var(--display);
+  transition: filter 0.2s;
+}
+
+.energy .icon {
+  position: absolute;
+  top: 13px;
+  width: 19px;
+  height: 19px;
+}
+
+.energy b {
+  margin-top: 14px;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.energy span {
+  margin-top: 25px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.energy--empty {
+  filter: saturate(0.25) brightness(0.8);
+}
+
+.piles {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  text-shadow: 0 1px 3px rgb(29 24 56 / 0.9);
+}
+
+.piles span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.piles span + span {
+  padding-left: calc(1.2em + 6px);
+}
+
+.turn {
+  justify-items: end;
+  text-align: right;
+}
+
+.turn__forecast {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 15px;
+  font-weight: 500;
+  text-shadow: 0 1px 3px rgb(29 24 56 / 0.9);
+}
+
+.turn__loss {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--energy);
+}
+
+.button {
+  --face: var(--paper);
+  position: relative;
+  padding: 0.72em 1.35em 0.8em;
+  border: 0;
+  background: var(--face);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.15;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.7em), calc(100% - 0.7em) 100%, 0 100%);
+  cursor: pointer;
+  transition: transform 0.15s, filter 0.15s, opacity 0.2s;
+}
+
+.button--main,
+.turn__button--ready {
+  --face: var(--energy);
+}
+
+.button--quiet {
+  --face: rgb(29 24 56 / 0.88);
+  color: var(--paper);
+}
+
+.button:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.turn__button {
+  width: 100%;
+  white-space: nowrap;
+}
+
+/* Рамка внутри: снаружи её срезал бы clip-path. */
+:where(.button, .tool, .status, .plan__card):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -5px;
+}
+
+:where(.button--quiet, .tool, .status, .plan__card):focus-visible {
+  outline-color: var(--energy);
+}
+
+/* ─── Рука ─────────────────────────────────────────────────────────────── */
+
+.hand {
+  position: relative;
+  height: calc(var(--card-w) * 1.44);
+  transition: opacity 0.25s;
+}
+
+.hand__slot {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform-origin: 50% 100%;
+  transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.3, 1.08), opacity 0.25s;
+}
+
+.hand__slot .card {
+  cursor: grab;
+  touch-action: none;
+  transition: filter 0.2s;
+}
+
+.hand__slot--dragged {
+  transition: none;
+}
+
+.hand__slot--dragged .card {
+  cursor: grabbing;
+}
+
+.hand__slot--played {
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.36s ease-out, opacity 0.3s 0.08s;
+}
+
+.hand__slot--played .card {
+  pointer-events: none;
+}
+
+.hand__slot--active .card,
+.hand--ready .hand__slot--dragged .card {
+  filter: drop-shadow(0 0 0.5em rgb(255 201 60 / 0.95)) drop-shadow(0 0.5em 0.6em rgb(20 14 46 / 0.45));
+}
+
+.card:focus-visible {
+  outline: none;
+}
+
+/* На карту не хватает энергии: рисунок бледнеет, но текст читается. */
+.card--off .card__art {
+  filter: grayscale(0.85) brightness(0.75);
+}
+
+.card--off .card__stat,
+.card--off .card__type {
+  filter: saturate(0.25);
+}
+
+.card--off .card__cost::before {
+  background: #b9b3cf;
+}
+
+.hand--waiting .card {
+  cursor: default;
+}
+
+/* ─── Всплывающее ──────────────────────────────────────────────────────── */
+
+.floaters {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.floater {
+  position: absolute;
+  color: #fff;
+  font-family: var(--display);
+  font-size: calc(40px * var(--size, 1));
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  -webkit-text-stroke: 7px var(--ink);
+  paint-order: stroke fill;
+}
+
+.floater--damage {
+  color: #ff705a;
+}
+
+.floater--block {
+  font-size: 28px;
+  color: #a9d9f2;
+}
+
+.floater--shield {
+  color: #6fdcff;
+}
+
+.floater--heal {
+  color: #8dffb0;
+}
+
+.floater--burn {
+  color: #ffa04a;
+}
+
+.floater--good,
+.floater--bad,
+.floater--info {
+  font-size: 25px;
+}
+
+.floater--good {
+  color: #ffe08a;
+}
+
+.floater--bad {
+  color: #dcb4ff;
+}
+
+.banner {
+  position: absolute;
+  top: 65%;
+  right: -4%;
+  left: -4%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 14px 0 17px;
+  background: rgb(29 24 56 / 0.9);
+  opacity: 0;
+  visibility: hidden;
+  transform: rotate(-2deg) scaleY(0.3);
+  transition: transform 0.16s ease-out, opacity 0.16s, visibility 0.16s;
+}
+
+.banner--visible {
+  opacity: 1;
+  visibility: visible;
+  transform: rotate(-2deg);
+}
+
+.banner strong {
+  font-family: var(--display);
+  font-size: clamp(30px, 6.4cqh, 58px);
+  font-weight: 800;
+  line-height: 1.05;
+  color: #5ff0df;
+}
+
+.banner--opponent strong {
+  color: #ff9079;
+}
+
+.banner span {
+  font-size: clamp(15px, 2.6cqh, 21px);
+}
+
+.hint {
+  position: absolute;
+  bottom: calc(var(--card-w) * 1.44 + 40px);
+  left: 50%;
+  margin: 0;
+  padding: 8px 16px 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.hint--visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Поднятая карта приподнимает и подсказку, чтобы её было видно. */
+.hud:has(.hand__slot--active) .hint--visible {
+  transform: translate(-50%, calc(var(--card-w) * -0.5));
+}
+
+.played {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+}
+
+.played__slot {
+  opacity: 0;
+  transform: translate(-50%, 46px) scale(0.8) rotate(6deg);
+  transition: transform 0.3s var(--snap), opacity 0.2s;
+}
+
+.played__slot--visible {
+  opacity: 1;
+  transform: translate(-50%, 0) rotate(-2deg);
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 100;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: 250px;
+  padding: 9px 13px 11px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.3;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.tooltip--visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.tooltip b {
+  font-family: var(--display);
+  font-size: 15px;
+}
+
+.pulse {
+  animation: pulse 0.32s ease-out;
+}
+
+@keyframes pulse {
+  40% {
+    scale: 1.22;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.85);
+  }
+}
+
+/* ─── Узкий экран: рука во всю ширину, кнопки над ней ──────────────────── */
+
+@container (max-width: 860px) {
+  .hud__top {
+    right: 10px;
+    left: 10px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 38px;
+  }
+
+  .hud__top > .panel,
+  .hud__opponent {
+    max-width: none;
+  }
+
+  .fight {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    grid-template-columns: auto auto auto;
+    padding: 2px 6px 4px 22px;
+  }
+
+  .fight__place {
+    grid-row: auto;
+  }
+
+  .tools {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  .panel {
+    margin-top: 8px;
+  }
+
+  .panel__plate {
+    padding: 7px 24px 11px 12px;
+  }
+
+  .panel--opponent .panel__plate {
+    padding: 7px 12px 11px 24px;
+  }
+
+  .panel__name {
+    font-size: 17px;
+  }
+
+  .panel__numbers {
+    font-size: 13px;
+  }
+
+  .panel__numbers b {
+    font-size: 18px;
+  }
+
+  .bar {
+    height: 13px;
+  }
+
+  .panel__shield {
+    top: 16px;
+    right: -17px;
+    width: 38px;
+    height: 43px;
+  }
+
+  .panel--opponent .panel__shield {
+    left: -17px;
+  }
+
+  .panel__shield b {
+    font-size: 17px;
+  }
+
+  .plan__card {
+    width: 62px;
+    height: 58px;
+  }
+
+  .plan__card img {
+    height: 32px;
+  }
+
+  .hud__bottom {
+    right: 8px;
+    bottom: 10px;
+    left: 8px;
+    grid-template-columns: auto 1fr;
+    gap: 14px 10px;
+  }
+
+  .hud__side {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hud__side.turn {
+    justify-self: end;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+  }
+
+  .turn__button {
+    width: auto;
+  }
+
+  .hand {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .energy {
+    width: 70px;
+    height: 78px;
+  }
+
+  .energy .icon {
+    top: 9px;
+    width: 15px;
+    height: 15px;
+  }
+
+  .energy b {
+    margin-top: 11px;
+    font-size: 30px;
+  }
+
+  .energy span {
+    margin-top: 19px;
+    font-size: 15px;
+  }
+
+  /* Мягкая тень снизу: на ней лучше видны карты и подписи. */
+  .hud::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(var(--card-w) * 1.44 + 170px);
+    background: linear-gradient(transparent, rgb(29 24 56 / 0.72) 60%);
+  }
+
+  .banner {
+    top: auto;
+    bottom: calc(var(--card-w) * 0.5);
+  }
+
+  .hint {
+    bottom: calc(var(--card-w) * 1.44 + 122px);
+    width: max-content;
+    max-width: calc(100% - 24px);
+  }
+
+  .hud:has(.hand__slot--active) .hint--visible {
+    transform: translate(-50%, calc(var(--card-w) * -0.35));
+  }
+}
+
+@container (max-width: 400px) {
+  .fight__place {
+    display: none;
+  }
+
+  .turn__button {
+    padding-inline: 1.1em;
+    font-size: 16px;
+  }
+
+  .piles,
+  .turn__forecast {
+    font-size: 13px;
+  }
+
+  .hud__side {
+    gap: 9px;
+  }
+}
+
+/* ─── Большой монитор: панели и кнопки крупнее ─────────────────────────── */
+
+@container (min-width: 1500px) and (min-height: 860px) {
+  .panel,
+  .fight,
+  .plan,
+  .hud__side {
+    zoom: 1.28;
+  }
+
+  .hud__top > .panel,
+  .hud__opponent {
+    max-width: 470px;
+  }
+
+  .hud__opponent .panel {
+    width: 100%;
+  }
+
+  .hud__bottom {
+    grid-template-columns: 220px minmax(0, 1fr) 260px;
+  }
+
+  .hint {
+    font-size: 20px;
+  }
+}
+
+/* ─── Низкий экран (телефон лёжа) ──────────────────────────────────────── */
+
+@container (max-height: 480px) {
+  .hud__top {
+    right: 10px;
+    left: 10px;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .hud__top > .panel,
+  .hud__opponent {
+    max-width: 260px;
+  }
+
+  .fight {
+    grid-column: 2;
+    grid-template-columns: auto;
+    padding: 0 10px 2px;
+  }
+
+  .fight p {
+    display: none;
+  }
+
+  .tools {
+    margin: 0;
+  }
+
+  .panel {
+    margin-top: 6px;
+  }
+
+  .panel__statuses {
+    min-height: 0;
+    margin-top: 5px;
+  }
+
+  .plan__title {
+    display: none;
+  }
+
+  .hud__bottom {
+    grid-template-columns: 74px minmax(0, 1fr) 170px;
+  }
+
+  .hand {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .piles,
+  .turn__unit {
+    display: none;
+  }
+
+  .hud::before {
+    height: calc(var(--card-w) * 0.9);
+  }
+
+  .hint {
+    bottom: calc(var(--card-w) * 1.44 + 22px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud *,
+  .screens * {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
