@@ -116,6 +116,45 @@ export function createRobot(def) {
         coil.position.set(0, -0.68, 0.1); coil.rotation.x = Math.PI / 2;
         coil.castShadow = true;
         fore.add(coil);
+      } else if (def.weapon === 'blades') {
+        // Клинок на предплечье: плоское лезвие со светящейся кромкой
+        fore.add(box(0.34 * bulk, 0.3, 0.38, joint, 0, -0.55, 0.02));
+        const blade = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.9, 4), accent);
+        blade.position.set(0, -1.12, 0.16);
+        blade.rotation.x = Math.PI;
+        blade.scale.set(1, 1, 0.35);
+        blade.castShadow = true;
+        fore.add(blade);
+        fore.add(box(0.05, 0.72, 0.05, glowMat, 0, -1.05, 0.24));
+        tip.position.set(0, -1.45, 0.3);
+      } else if (def.weapon === 'launcher') {
+        // Две ракетные трубки вместо кисти
+        fore.add(box(0.34, 0.34, 0.4, primary, 0, -0.58, 0.05));
+        for (const dx of [-0.1, 0.1]) {
+          const tube = cyl(0.075, 0.09, 0.58, 6, joint, dx, -0.66, 0.3);
+          tube.rotation.x = Math.PI / 2;
+          fore.add(tube);
+          fore.add(ball(0.045, glowMat, dx, -0.66, 0.6));
+        }
+        tip.position.set(0, -0.66, 0.62);
+      } else if (def.weapon === 'hammer') {
+        // Тяжёлый молот: рукоять и большая голова со светящимися вставками
+        const handle = cyl(0.055, 0.055, 0.85, 6, joint, 0, -0.85, 0.12);
+        handle.rotation.x = 0.35;
+        fore.add(handle);
+        fore.add(box(0.52, 0.3, 0.34, accent, 0, -1.22, 0.3));
+        fore.add(box(0.54, 0.1, 0.36, glowMat, 0, -1.22, 0.3));
+        tip.position.set(0, -1.25, 0.45);
+      } else if (def.weapon === 'repair') {
+        // Ремонтный манипулятор: аптечка с крестом и тонкие инструменты
+        fore.add(box(0.38, 0.32, 0.2, accent, 0, -0.62, 0.14));
+        fore.add(box(0.2, 0.07, 0.03, glowMat, 0, -0.62, 0.26));
+        fore.add(box(0.07, 0.2, 0.03, glowMat, 0, -0.62, 0.26));
+        fore.add(box(0.05, 0.34, 0.05, joint, -0.1, -0.88, 0.18));
+        fore.add(box(0.05, 0.34, 0.05, joint, 0.1, -0.88, 0.18));
+        fore.add(ball(0.05, glowMat, -0.1, -1.06, 0.18));
+        fore.add(ball(0.05, glowMat, 0.1, -1.06, 0.18));
+        tip.position.set(0, -1.05, 0.25);
       } else {
         // Пушка вместо кисти
         const barrel = cyl(0.09, 0.13, 0.62, 6, joint, 0, -0.62, 0.18);
@@ -124,7 +163,7 @@ export function createRobot(def) {
         fore.add(box(0.26, 0.3, 0.3, primary, 0, -0.55, 0));
         fore.add(ball(0.07, glowMat, 0, -0.5, 0.3));
       }
-      tip.position.set(sideSign * 0.05, -0.68, 0.42);
+      if (tip.position.lengthSq() === 0) tip.position.set(sideSign * 0.05, -0.68, 0.42);
     } else {
       // Обычная кисть-коготь
       fore.add(box(0.2, 0.3, 0.22, joint, 0, -0.64, 0.02));
@@ -136,7 +175,7 @@ export function createRobot(def) {
     return { arm, fore, tip };
   }
 
-  const left = buildArm(-1, def.weapon === 'shield');
+  const left = buildArm(-1, def.weapon === 'shield' || def.weapon === 'blades');
   const right = buildArm(1, def.weapon !== 'shield');
   parts.armL = left.arm; parts.armR = right.arm;
   parts.foreL = left.fore; parts.foreR = right.fore;
@@ -156,6 +195,67 @@ export function createRobot(def) {
   }
   parts.legL = buildLeg(-1);
   parts.legR = buildLeg(1);
+
+  // --- Отличительные детали силуэта (поле attachment в ROBOT_DEFS) ---
+  switch (def.attachment) {
+    case 'rails': {
+      for (const s of [-1, 1]) {
+        torso.add(box(0.18, 0.18, 1.05, accent, s * 0.62 * bulk, 1.16, -0.05));
+        torso.add(box(0.1, 0.08, 0.3, glowMat, s * 0.62 * bulk, 1.28, 0.32));
+      }
+      break;
+    }
+    case 'fin': {
+      const fin = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.58, 4), accent);
+      fin.position.set(0, 0.82, -0.03);
+      fin.rotation.x = -0.14;
+      fin.scale.set(0.32, 1, 1.35);
+      fin.castShadow = true;
+      head.add(fin);
+      head.add(box(0.045, 0.5, 0.045, glowMat, 0, 0.86, 0.2));
+      break;
+    }
+    case 'stacks': {
+      for (const s of [-1, 1]) {
+        torso.add(cyl(0.09, 0.12, 0.68, 6, joint, s * 0.24 * bulk, 1.18, -0.55));
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.34, 5), glowMat);
+        flame.position.set(s * 0.24 * bulk, 1.66, -0.55);
+        flame.castShadow = true;
+        torso.add(flame);
+      }
+      break;
+    }
+    case 'halo': {
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.045, 6, 24), glowMat);
+      halo.position.set(0, 0.42, -0.42);
+      halo.castShadow = true;
+      head.add(halo);
+      head.add(box(0.1, 0.16, 0.24, joint, 0, 0.32, -0.3));
+      break;
+    }
+    case 'antennaArray': {
+      const heights = [0.5, 0.78, 0.58];
+      heights.forEach((h, i) => {
+        const x = (i - 1) * 0.3;
+        torso.add(cyl(0.025, 0.025, h, 5, joint, x, 1.1 + h / 2, -0.38));
+        torso.add(ball(0.065, glowMat, x, 1.14 + h, -0.38));
+      });
+      break;
+    }
+    case 'crest': {
+      for (const s of [-1, 1]) {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.52, 5), accent);
+        horn.position.set(s * 0.4, 0.66, -0.02);
+        horn.rotation.z = -s * 0.72;
+        horn.castShadow = true;
+        head.add(horn);
+      }
+      head.add(ball(0.09, glowMat, 0, 0.64, 0.3));
+      break;
+    }
+    default:
+      break;
+  }
 
   group.scale.setScalar(def.scale || 1);
   group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });

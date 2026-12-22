@@ -510,9 +510,10 @@ button { font-family: inherit; cursor: pointer; }
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .intro-text { color: #b9cbe8; font-size: 17px; line-height: 1.45; max-width: 620px; margin: 0 auto 22px; }
-.robot-choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px; }
+.intro-box { width: min(1140px, 100%); }
+.robot-choice { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 24px; }
 .robot-option {
-  text-align: left; padding: 18px; border-radius: 18px; color: var(--text);
+  text-align: left; padding: 14px; border-radius: 18px; color: var(--text);
   background: rgba(255,255,255,.045); border: 2px solid rgba(255,255,255,.12);
   transition: transform .18s, border-color .18s, box-shadow .18s, background .18s;
 }
@@ -589,8 +590,11 @@ button { font-family: inherit; cursor: pointer; }
   .game-card { margin: 0 -8px; }
   .banner { top: 150px; }
   .played-tray { top: 215px; }
-  .robot-choice { grid-template-columns: 1fr; }
+  .robot-choice { grid-template-columns: repeat(2, 1fr); }
   .robot-option p { min-height: 0; }
   .logo-sub { display: none; }
   .logo-title { font-size: 16px; }
+}
+@media (max-width: 520px) {
+  .robot-choice { grid-template-columns: 1fr; }
 }
