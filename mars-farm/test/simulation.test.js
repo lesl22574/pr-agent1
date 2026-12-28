@@ -228,7 +228,7 @@ test('блюда: рецепт изучается в лаборатории, г�
   assert.equal(sim.learnRecipe('saladMix').reason, 'locked'); // без лаборатории не учится
   assert.equal(sim.isBuildingOpen('kitchen'), true, 'кухня открывается на этапе 4');
 
-  state.buildings['pad-1'] = { type: 'lab', level: 1 };
+  state.buildings['lab-1'] = { type: 'lab', level: 1 };
   assert.equal(sim.learnRecipe('bread').reason, 'locked'); // хлеб открывается на этапе 5
   assert.equal(sim.learnRecipe('saladMix').ok, true);
   state.credits = 2000;
@@ -239,7 +239,7 @@ test('блюда: рецепт изучается в лаборатории, г�
   assert.equal(state.credits, 2000 - 600);
   assert.equal(sim.isProductOpen('bread'), false); // кухни ещё нет
 
-  state.buildings['pad-2'] = { type: 'kitchen', level: 1 };
+  state.buildings['kitchen-1'] = { type: 'kitchen', level: 1 };
   state.store.wheat = 3;
   state.store.barley = 1;
   assert.equal(sim.cookable('bread'), 1);
@@ -261,8 +261,18 @@ test('блюдо дороже суммы ингредиентов, а кухня
   const sum = PRODUCTS.soup.sellPrice / 1.3;
   assert.ok(PRODUCTS.soup.sellPrice > DISHES.soup.ingredients.reduce((total, id) => total + CROPS[id].sellPrice, 0));
   assert.ok(Math.abs(sum - DISHES.soup.ingredients.reduce((total, id) => total + CROPS[id].sellPrice, 0)) < 1);
-  sim.state.buildings['pad-2'] = { type: 'kitchen', level: 3 };
+  sim.state.buildings['kitchen-1'] = { type: 'kitchen', level: 3 };
   assert.equal(sim.unitPrice('soup'), Math.round(PRODUCTS.soup.sellPrice * 1.3));
+});
+
+test('лаборатория и кухня строятся только на своих площадках', () => {
+  const sim = newSim({ credits: 9999, stage: 6, life: STAGES[6].life });
+  assert.equal(sim.build('pad-3', 'lab').ok, false, 'лаборатория не ставится на обычную площадку');
+  assert.equal(sim.build('pad-3', 'kitchen').ok, false, 'кухня не ставится на обычную площадку');
+  assert.equal(sim.build('lab-1', 'kitchen').ok, false, 'кухня не ставится на место лаборатории');
+  assert.equal(sim.build('kitchen-1', 'lab').ok, false, 'лаборатория не ставится на место кухни');
+  assert.equal(sim.build('lab-1', 'lab').ok, true);
+  assert.equal(sim.build('kitchen-1', 'kitchen').ok, true);
 });
 
 test('курятник и коровник строятся только на своих площадках', () => {
@@ -286,7 +296,7 @@ test('яйца и молоко входят в рецепты блюд', () => {
   sim.state.store.milk = 1;
   sim.state.store.strawberry = 1;
   assert.equal(sim.cookable('omelet'), 0, 'без кухни не готовится');
-  sim.build('pad-4', 'kitchen');
+  sim.build('kitchen-1', 'kitchen');
   assert.equal(sim.cookable('omelet'), 1);
   assert.equal(sim.cookable('milkshake'), 1);
 });

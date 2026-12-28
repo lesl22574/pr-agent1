@@ -36,6 +36,8 @@ export const MAP = {
     { id: 'coop-2', kind: 'coop', x: -24, z: -8 },
     { id: 'pen-1', kind: 'pen', x: -22, z: 16 },
     { id: 'pen-2', kind: 'pen', x: -26, z: 0 },
+    { id: 'lab-1', kind: 'lab', x: 14, z: 24 },
+    { id: 'kitchen-1', kind: 'kitchen', x: -14, z: 24 },
   ],
 
   /** Свободные места под декор: ставится по порядку покупки. */
