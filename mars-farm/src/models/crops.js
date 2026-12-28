@@ -41,10 +41,43 @@ function plantAll(k, points, size, draw, spread = 0.04) {
   });
 }
 
-function sprouts(k, points) {
+function sprouts(k, points, leaf = '#7ecb52', tip = '#b4e56b') {
   plantAll(k, points, 1, () => {
     k.cyl(0.012, 0.018, 0.09, 4, '#b9dd7a');
-    k.around(2, () => k.leaf(0.15, 0.09, '#7ecb52', { y: 0.08, rx: 0.75, bend: 0.4, top: '#b4e56b' }));
+    k.around(2, () => k.leaf(0.15, 0.09, leaf, { y: 0.08, rx: 0.75, bend: 0.4, top: tip }));
+  });
+}
+
+/**
+ * Новые культуры: общий рост (листья, на 3 стадии плод) и свой плод и цвет ростка.
+ * layout — точки на грядке, leaf/tip — цвета листьев, fruit — плод из fruits.
+ */
+const GROWTH = {
+  radish: { layout: FIVE, leaf: '#5aaa3a', tip: '#8fd35a', length: 0.3, width: 0.12, count: 5 },
+  spinach: { layout: FIVE, leaf: '#2f7d3a', tip: '#4fae55', length: 0.34, width: 0.2, count: 7 },
+  pea: { layout: FOUR, leaf: '#4f9e3a', tip: '#8fd35a', length: 0.3, width: 0.16, count: 6 },
+  cucumber: { layout: FOUR, leaf: '#3f9a48', tip: '#7fd06a', length: 0.42, width: 0.24, count: 6 },
+  onion: { layout: NINE, leaf: '#7bbf4a', tip: '#a8dc6a', length: 0.36, width: 0.06, count: 4 },
+  barley: { layout: FIELD, leaf: '#c7b65a', tip: '#e8d27a', length: 0.4, width: 0.05, count: 3 },
+  pepper: { layout: FOUR, leaf: '#3f9a41', tip: '#6dc04f', length: 0.34, width: 0.2, count: 6 },
+  cabbage: { layout: FOUR, leaf: '#5aa844', tip: '#9fd27a', length: 0.4, width: 0.3, count: 7 },
+  beet: { layout: NINE, leaf: '#3f8f3a', tip: '#6fbf5a', length: 0.34, width: 0.2, count: 5 },
+  corn: { layout: FOUR, leaf: '#6fb34a', tip: '#a6d86a', length: 0.46, width: 0.14, count: 5 },
+  strawberry: { layout: NINE, leaf: '#3f9a41', tip: '#6dc04f', length: 0.24, width: 0.16, count: 5 },
+  spirulina: { layout: FIVE, leaf: '#1f8f8a', tip: '#5fe0c8', length: 0.28, width: 0.14, count: 5 },
+  eggplant: { layout: FOUR, leaf: '#3f9a41', tip: '#6dc04f', length: 0.36, width: 0.2, count: 5 },
+  grape: { layout: FOUR, leaf: '#4a9a3a', tip: '#8fd35a', length: 0.34, width: 0.24, count: 6 },
+  garlic: { layout: NINE, leaf: '#7fbf55', tip: '#b5e27a', length: 0.34, width: 0.05, count: 4 },
+  apple: { layout: FIVE, leaf: '#3f8f3a', tip: '#7fc85a', length: 0.4, width: 0.26, count: 7 },
+};
+
+/** Растение культуры на стадиях 1–3. На 3 стадии над листьями появляется плод. */
+function growth(k, stage, style, fruit) {
+  const scale = [0, 0.55, 0.85, 1][stage];
+  plantAll(k, style.layout, scale, () => {
+    k.around(style.count + stage, () =>
+      k.leaf(style.length, style.width, style.leaf, { y: 0.02, rx: 0.9 + stage * 0.1, bend: 0.6, top: style.tip, vary: 0.1 }));
+    if (stage === 3 && fruit) k.at({ y: 0.2, s: 0.8 }, () => fruit(k));
   });
 }
 
@@ -203,8 +236,10 @@ export function cropGeometry(cropId, stage) {
   const key = `${cropId}/${stage}`;
   if (!cache.has(key)) {
     const k = new Kit(CROP_IDS.indexOf(cropId) * 10 + stage + 1);
-    if (stage === 0 || !models[cropId]) sprouts(k, LAYOUT[cropId] ?? FIVE);
-    else models[cropId](k, stage);
+    if (stage === 0) sprouts(k, LAYOUT[cropId] ?? GROWTH[cropId]?.layout ?? FIVE, GROWTH[cropId]?.leaf, GROWTH[cropId]?.tip);
+    else if (models[cropId]) models[cropId](k, stage);
+    else if (GROWTH[cropId]) growth(k, stage, GROWTH[cropId], fruits[cropId]);
+    else sprouts(k, FIVE);
     cache.set(key, k.geometry());
   }
   return cache.get(key);
@@ -265,6 +300,74 @@ const fruits = {
       });
     one(-0.1, 0, 0.5, 0.36, '#25c9d6', '#9df7e8');
     one(0.3, 0.16, 0.28, 0.22, '#8f6bff', '#d3b8ff');
+  },
+  radish: (k) => {
+    k.ico(0.2, 1, '#d8324a', { y: 0.2, sy: 1.15, top: '#ff7a8a', vary: 0.05 });
+    k.around(5, () => k.leaf(0.3, 0.1, '#5aaa3a', { y: 0.36, rx: 1.2, bend: 0.5, top: '#8fd35a' }));
+  },
+  spinach: (k) => k.around(6, () => k.leaf(0.36, 0.2, '#2f7d3a', { y: 0.08, rx: 0.9, bend: 0.5, top: '#4fae55', vary: 0.1 })),
+  pea: (k) => {
+    for (let i = 0; i < 4; i++) k.ico(0.1, 1, '#7ccc4a', { x: -0.16 + i * 0.1, y: 0.18 + (i % 2) * 0.04, z: (i - 1.5) * 0.04, sx: 0.8, sy: 0.6, sz: 2.4, top: '#b7e88a' });
+    k.leaf(0.22, 0.1, '#3f9a41', { y: 0.36, rx: 1.1, bend: 0.4 });
+  },
+  cucumber: (k) =>
+    k.at({ rz: 1.05, y: 0.22 }, () => {
+      k.cyl(0.08, 0.1, 0.7, 8, '#3f9d48', { top: '#7fd06a', vary: 0.04 });
+      for (let i = 0; i < 4; i++) k.ico(0.025, 0, '#2a6e33', { y: -0.25 + i * 0.16, x: 0.09 });
+    }),
+  onion: (k) => {
+    k.ico(0.24, 1, '#9a4fa8', { y: 0.2, sy: 1.05, top: '#d9b0e6', vary: 0.04 });
+    k.cone(0.05, 0.36, 5, '#7bbf4a', { y: 0.36 });
+  },
+  barley: (k) =>
+    [-0.3, -0.1, 0.1, 0.3].forEach((tilt, n) =>
+      k.at({ rz: -tilt, rx: n % 2 ? 0.08 : -0.08 }, () => {
+        k.cyl(0.012, 0.016, 0.58, 4, '#c9a84a');
+        k.ico(0.05, 0, '#e8c060', { y: 0.6, sy: 2.2, top: '#fff0b0', lift: 0.4 });
+      })),
+  pepper: (k) => {
+    k.lathe([[0.01, 0], [0.12, 0.04], [0.16, 0.2], [0.12, 0.34], [0.02, 0.36]], 8, '#e8402a', { y: 0.02, top: '#ff8a4a', vary: 0.04 });
+    k.cone(0.07, 0.1, 5, '#3f9a41', { y: 0.36 });
+  },
+  cabbage: (k) => {
+    k.ico(0.3, 2, '#7fbf5a', { y: 0.28, sy: 0.9, top: '#b5e27a', vary: 0.05 });
+    k.around(6, () => k.leaf(0.34, 0.2, '#5aa844', { y: 0.06, rx: 0.8, bend: 0.5, top: '#8fca6a' }));
+  },
+  beet: (k) => {
+    k.ico(0.22, 1, '#8a1f4a', { y: 0.18, sy: 1.0, top: '#c63a6e', vary: 0.05 });
+    k.around(5, () => k.leaf(0.32, 0.14, '#3f8f3a', { y: 0.34, rx: 1.1, bend: 0.4, top: '#6fbf5a' }));
+  },
+  corn: (k) => {
+    k.cyl(0.1, 0.12, 0.5, 8, '#f5c531', { y: 0.22, rz: -0.3, top: '#ffe27a', vary: 0.04 });
+    k.around(4, () => k.leaf(0.42, 0.14, '#6fb34a', { y: 0.1, rx: 0.6, bend: 0.4, top: '#a6d86a' }));
+  },
+  strawberry: (k) => {
+    k.lathe([[0.01, 0], [0.14, 0.02], [0.13, 0.16], [0.06, 0.26], [0, 0.28]], 8, '#e8283c', { y: 0.04, top: '#ff5a6a', vary: 0.04 });
+    k.around(5, () => k.leaf(0.14, 0.06, '#3f9a41', { y: 0.24, rx: 1.2 }));
+  },
+  spirulina: (k) => {
+    for (const [x, z] of [[-0.12, 0], [0.12, 0.04], [0, -0.12], [0.02, 0.12]]) k.ico(0.14, 1, '#1f8f8a', { x, z, y: 0.14, top: '#5fe0c8', vary: 0.05 });
+  },
+  eggplant: (k) => {
+    k.ico(0.2, 1, '#5b2a7a', { y: 0.24, sy: 1.5, top: '#9a5cb8', vary: 0.04 });
+    k.cone(0.08, 0.1, 6, '#3f9a41', { y: 0.42 });
+  },
+  grape: (k) => {
+    for (let r = 0; r < 3; r++) for (let c = 0; c <= r; c++) k.ico(0.08, 1, '#6a3fa0', { x: (c - r / 2) * 0.16, y: 0.5 - r * 0.13, z: 0.04, top: '#9a6fd0', vary: 0.04 });
+    k.cyl(0.02, 0.03, 0.2, 4, '#5a7a3a', { y: 0.6 });
+    k.around(4, () => k.leaf(0.22, 0.16, '#4a9a3a', { y: 0.3, rx: 1.0, bend: 0.4, top: '#8fd35a' }));
+  },
+  garlic: (k) => {
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      k.ico(0.1, 1, '#f4f1e6', { x: Math.cos(a) * 0.13, z: Math.sin(a) * 0.13, y: 0.1, sy: 1.2, top: '#ffffff', vary: 0.03 });
+    }
+    k.around(5, () => k.leaf(0.26, 0.05, '#7fbf55', { y: 0.2, rx: 0.6, bend: 0.5, top: '#b5e27a' }));
+  },
+  apple: (k) => {
+    k.ico(0.2, 1, '#d9372f', { y: 0.26, top: '#ff6a5a', vary: 0.04 });
+    k.cyl(0.02, 0.03, 0.12, 4, '#5a4a2a', { y: 0.44 });
+    k.around(4, () => k.leaf(0.2, 0.12, '#3f8f3a', { y: 0.46, rx: 1.1, bend: 0.4, top: '#7fc85a' }));
   },
 };
 
