@@ -311,9 +311,21 @@ Object.assign(BUILDING_MODELS, {
     k.cone(0.4, 0.22, 8, C.orange, { y: 0.45 + (level + 1) * 0.32 });
   }),
   lab: plainBuilding((k, level) => {
-    k.box(1.6, 0.9, 1.3, C.white, { y: 0.7 });
-    k.cap(0.6, 10, 4, C.teal, { y: 1.15 + level * 0.05, sy: 0.7 });
-    k.box(0.5, 0.02, 0.04, C.teal, { y: 0.7, z: 0.66, glow: 0.8, night: 1 });
+    // Лаборатория: белый корпус с бирюзовой полосой, купол-обсерватория и антенна.
+    k.bevel(2.2, 1.9, 2.0, 0.06, C.white, { y: 1.45 });
+    k.box(2.24, 0.14, 2.04, C.teal, { y: 0.62 });
+    k.bevel(2.4, 0.16, 2.2, 0.04, C.teal, { y: 2.45 });
+    k.cap(0.72, 10, 4, C.cream, { y: 2.6, sy: 0.75, vary: 0.03 });
+    for (const x of [-0.65, 0, 0.65]) {
+      k.box(0.42, 0.55, 0.04, '#9fe6e0', { x, y: 1.5, z: 1.02, night: 1.6, gloss: 0.7 });
+    }
+    k.box(0.42, 0.55, 0.04, '#9fe6e0', { x: -0.65, y: 2.0, z: 1.02, night: 1.6, gloss: 0.7 });
+    k.box(0.42, 0.55, 0.04, '#9fe6e0', { x: 0.65, y: 2.0, z: 1.02, night: 1.6, gloss: 0.7 });
+    k.box(0.44, 0.7, 0.05, C.dark, { x: 0, y: 0.7, z: 1.02 });
+    k.box(0.5, 0.06, 0.1, C.teal, { y: 1.0, z: 1.1, glow: 0.8, night: 1 });
+    k.cyl(0.03, 0.04, 0.9 + level * 0.15, 5, C.steel, { x: -0.8, y: 3.0, z: -0.6 });
+    k.ico(0.07, 1, C.red, { x: -0.8, y: 3.5 + level * 0.15, z: -0.6, glow: 1.6, night: 2 });
+    for (let i = 0; i < level; i++) k.box(0.34, 0.05, 0.34, C.teal, { x: 0.85 - i * 0.4, y: 2.6, z: -0.8, glow: 0.4, night: 0.9 });
   }),
   cowPen: plainBuilding((k, level) => {
     for (const [x, z] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) k.cyl(0.05, 0.05, 0.6, 4, C.sand, { x, z, y: 0.55 });
@@ -337,8 +349,18 @@ Object.assign(BUILDING_MODELS, {
     for (let i = 0; i < level; i++) k.box(1.22, 0.04, 1.22, '#5fb14a', { y: 0.5 + i * 0.4 });
   }),
   kitchen: plainBuilding((k, level) => {
-    k.box(1.5, 0.95, 1.2, C.orange, { y: 0.7 });
-    k.cyl(0.14, 0.18, 0.9 + level * 0.12, 6, C.steel, { x: 0.5, y: 1.2, z: -0.3 });
-    k.box(0.4, 0.5, 0.05, C.dark, { y: 0.55, z: 0.62 });
+    // Кухня: оранжевый корпус, навес над входом, труба с дымом и вывеска.
+    k.bevel(2.3, 1.7, 2.0, 0.06, C.orange, { y: 1.35 });
+    k.bevel(2.5, 0.18, 2.2, 0.05, C.cream, { y: 2.3 });
+    k.box(2.0, 0.1, 0.5, C.yellow, { y: 1.28, z: 1.25, rx: 0.2 });
+    for (const x of [-0.7, 0.7]) {
+      k.box(0.46, 0.46, 0.05, '#ffcf8a', { x, y: 1.5, z: 1.02, night: 2, gloss: 0.7 });
+    }
+    k.box(0.46, 0.7, 0.05, C.dark, { x: 0, y: 0.75, z: 1.02 });
+    k.box(1.6, 0.3, 0.06, C.cream, { y: 2.0, z: 1.02 });
+    k.box(1.3, 0.1, 0.06, C.orange, { y: 2.0, z: 1.06, glow: 0.6, night: 1.2 });
+    k.cyl(0.14, 0.18, 1.0 + level * 0.2, 6, C.steel, { x: 0.7, y: 2.8, z: -0.5 });
+    k.ico(0.16, 1, C.white, { x: 0.7, y: 3.9 + level * 0.2, z: -0.5, sy: 0.7, glow: 0.2 });
+    for (let i = 0; i < level; i++) k.box(0.4, 0.06, 0.4, C.red, { x: -0.7 + i * 0.5, y: 2.42, z: -0.6 });
   }),
 });
