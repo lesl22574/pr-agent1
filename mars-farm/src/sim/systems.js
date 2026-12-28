@@ -55,7 +55,7 @@ function growthSystem(sim, dt) {
     if (!bed.crop || bed.growth >= 1) continue;
 
     if (wasWet) {
-      const speed = sim.domeOf(bedId).growth * (powered ? 1 : BALANCE.lowPowerGrowth);
+      const speed = sim.growthSpeedOf(bedId, bed) * (powered ? 1 : BALANCE.lowPowerGrowth);
       bed.growth = Math.min(1, bed.growth + (dt * speed) / CROPS[bed.crop].growTime);
       if (bed.growth >= 1) sim.bus.emit('ripe', { bedId, cropId: bed.crop });
       else if (bed.moisture === 0) sim.bus.emit('dry', { bedId, cropId: bed.crop });
@@ -114,6 +114,12 @@ function giftSystem(sim, dt) {
   sim.bus.emit('gift', { credits: BALANCE.gift.credits });
 }
 
+/** Курятник и загон приносят кредиты каждую минуту. */
+function incomeSystem(sim, dt) {
+  const perMinute = sim.total('income');
+  if (perMinute > 0) sim.state.credits += (perMinute * dt) / 60;
+}
+
 export const SYSTEMS = [
   clockSystem,
   weatherSystem,
@@ -123,4 +129,5 @@ export const SYSTEMS = [
   droneSystem,
   orderSystem,
   giftSystem,
+  incomeSystem,
 ];

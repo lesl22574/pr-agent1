@@ -264,3 +264,73 @@ export const BUILDING_MODELS = {
     };
   },
 };
+
+/**
+ * Модели новых построек. Пока это простые формы в фирменных цветах: их можно заменить
+ * на детальные модели, не меняя ни конфиги, ни логику.
+ */
+function plainBuilding(build) {
+  return (level) => {
+    const group = new THREE.Group();
+    const k = new Kit(20 + level);
+    foundation(k);
+    build(k, level);
+    group.add(k.mesh());
+    return { group };
+  };
+}
+
+Object.assign(BUILDING_MODELS, {
+  condenser: plainBuilding((k, level) => {
+    k.cyl(0.42, 0.5, 0.9 + level * 0.2, 8, C.white, { y: 0.7 });
+    k.cone(0.46, 0.3, 8, C.teal, { y: 1.3 + level * 0.2 });
+    k.cyl(0.05, 0.05, 0.9, 5, C.steel, { x: 0.5, y: 0.7, z: 0.2 });
+  }),
+  compost: plainBuilding((k, level) => {
+    k.box(1.3, 0.5 + level * 0.12, 1.1, '#7a5a3a', { y: 0.45 });
+    k.box(1.4, 0.12, 1.2, '#5fa84a', { y: 0.9 + level * 0.12 });
+    k.cyl(0.14, 0.14, 0.4, 6, C.steel, { x: 0.5, y: 1.1, z: -0.3 });
+  }),
+  wind(level) {
+    return plainBuilding((k) => {
+      k.cyl(0.07, 0.1, 2.4 + level * 0.3, 6, C.white, { y: 1.3 + level * 0.15 });
+      for (let i = 0; i < 3; i++) {
+        k.at({ rz: (i * 2 * Math.PI) / 3 + 0.2, y: 2.6 + level * 0.3, z: 0.1 }, () => k.box(0.12, 0.9, 0.04, C.white, { y: 0.45 }));
+      }
+      k.cyl(0.14, 0.14, 0.2, 6, C.orange, { y: 2.6 + level * 0.3, z: 0.1 });
+    })(level);
+  },
+  coop: plainBuilding((k, level) => {
+    k.box(1.4, 0.9, 1.2, '#f2e3c6', { y: 0.7 });
+    k.cone(1.0, 0.6, 4, '#c94b2e', { y: 1.4, ry: Math.PI / 4 });
+    k.box(0.4, 0.5, 0.05, C.dark, { y: 0.55, z: 0.62 });
+    for (let i = 0; i < level; i++) k.ico(0.12, 0, '#fff6e0', { x: -0.5 + i * 0.5, y: 0.2, z: 0.9 });
+  }),
+  beehive: plainBuilding((k, level) => {
+    for (let i = 0; i < level + 1; i++) k.cyl(0.36, 0.4, 0.3, 8, '#f2b632', { y: 0.45 + i * 0.32, top: '#ffd76a' });
+    k.cone(0.4, 0.22, 8, C.orange, { y: 0.45 + (level + 1) * 0.32 });
+  }),
+  lab: plainBuilding((k, level) => {
+    k.box(1.6, 0.9, 1.3, C.white, { y: 0.7 });
+    k.cap(0.6, 10, 4, C.teal, { y: 1.15 + level * 0.05, sy: 0.7 });
+    k.box(0.5, 0.02, 0.04, C.teal, { y: 0.7, z: 0.66, glow: 0.8, night: 1 });
+  }),
+  pen: plainBuilding((k, level) => {
+    for (const [x, z] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) k.cyl(0.05, 0.05, 0.6, 4, C.sand, { x, z, y: 0.55 });
+    k.box(2.0, 0.05, 0.05, C.sand, { y: 0.7, z: -0.9 });
+    k.box(2.0, 0.05, 0.05, C.sand, { y: 0.7, z: 0.9 });
+    k.ico(0.32, 1, '#fff6e6', { x: -0.4, y: 0.5, z: 0.2, sx: 1.4 });
+    k.ico(0.26, 1, '#8a5a3a', { x: 0.45, y: 0.45, z: -0.2, sx: 1.3 });
+    for (let i = 0; i < level; i++) k.box(0.1, 0.3, 0.1, C.steel, { x: 0.8 - i * 0.2, y: 0.25, z: 0.5 });
+  }),
+  greenhouse: plainBuilding((k, level) => {
+    k.box(1.2, 0.9 + level * 0.3, 1.2, '#bfe9e0', { y: 0.7 + level * 0.15 });
+    k.cap(0.85, 6, 2, C.teal, { y: 1.2 + level * 0.3 });
+    for (let i = 0; i < level; i++) k.box(1.22, 0.04, 1.22, '#5fb14a', { y: 0.5 + i * 0.4 });
+  }),
+  kitchen: plainBuilding((k, level) => {
+    k.box(1.5, 0.95, 1.2, C.orange, { y: 0.7 });
+    k.cyl(0.14, 0.18, 0.9 + level * 0.12, 6, C.steel, { x: 0.5, y: 1.2, z: -0.3 });
+    k.box(0.4, 0.5, 0.05, C.dark, { y: 0.55, z: 0.62 });
+  }),
+});

@@ -14,6 +14,12 @@
  *   energyCap, waterCap   прибавка к вместимости
  *   orderSlots, rewardBonus   дополнительные заказы и надбавка к награде
  *   beds, growth, autoWater   грядки, ускорение роста и автополив (для куполов)
+ *   wind        выработка энергии ночью, в секунду
+ *   income      кредиты в минуту (курятник, загон)
+ *   pollinate   ускорение роста опыляемых культур
+ *   compost     ускорение роста всех грядок
+ *   sellBonus   надбавка к продажам
+ *   yieldBonus  надбавка к урожаю с каждой грядки
  */
 export const BUILDINGS = {
   dome: {
@@ -88,6 +94,105 @@ export const BUILDINGS = {
       { price: 140, text: 'Ещё 1 заказ и +10% к наградам', effects: { orderSlots: 1, rewardBonus: 0.1, power: 0.1 } },
       { price: 200, text: 'Ещё 1 заказ и +20% к наградам', effects: { orderSlots: 1, rewardBonus: 0.2, power: 0.14 } },
       { price: 320, text: 'Ещё 1 заказ и +35% к наградам', effects: { orderSlots: 1, rewardBonus: 0.35, power: 0.2 } },
+    ],
+  },
+  condenser: {
+    name: 'Конденсатор воды',
+    note: 'Собирает воду из марсианского воздуха.',
+    plot: 'module',
+    stage: 3,
+    levels: [
+      { price: 90, text: 'Добывает воду', effects: { water: 0.5, power: 0.1 } },
+      { price: 200, text: 'Вдвое больше воды', effects: { water: 1.0, power: 0.14 } },
+      { price: 420, text: 'Много воды для всей фермы', effects: { water: 1.6, power: 0.18 } },
+    ],
+  },
+  compost: {
+    name: 'Компостер',
+    note: 'Превращает остатки урожая в удобрение для всех грядок.',
+    plot: 'module',
+    stage: 3,
+    levels: [
+      { price: 120, text: 'Рост грядок +10%', effects: { compost: 0.1, power: 0.05 } },
+      { price: 260, text: 'Рост грядок +18%', effects: { compost: 0.18, power: 0.06 } },
+      { price: 500, text: 'Рост грядок +25%', effects: { compost: 0.25, power: 0.08 } },
+    ],
+  },
+  wind: {
+    name: 'Ветрогенератор',
+    note: 'Ловит ветер и даёт энергию ночью.',
+    plot: 'module',
+    stage: 3,
+    levels: [
+      { price: 110, text: 'Энергия ночью', effects: { wind: 0.8, power: 0.04 } },
+      { price: 230, text: 'Энергия ночью +100%', effects: { wind: 1.6, power: 0.05 } },
+      { price: 420, text: 'Энергия ночью +225%', effects: { wind: 2.6, power: 0.06 } },
+    ],
+  },
+  coop: {
+    name: 'Курятник',
+    note: 'Куры несут яйца, а яйца приносят кредиты.',
+    plot: 'module',
+    stage: 3,
+    levels: [
+      { price: 150, text: '4 кредита в минуту', effects: { income: 4, power: 0.04 } },
+      { price: 300, text: '8 кредитов в минуту', effects: { income: 8, power: 0.05 } },
+      { price: 550, text: '14 кредитов в минуту', effects: { income: 14, power: 0.06 } },
+    ],
+  },
+  beehive: {
+    name: 'Ульи',
+    note: 'Пчёлы опыляют огурцы, клубнику, подсолнухи и другие культуры.',
+    plot: 'module',
+    stage: 4,
+    levels: [
+      { price: 180, text: 'Опылители: рост +15%', effects: { pollinate: 0.15, power: 0.02 } },
+      { price: 360, text: 'Опылители: рост +25%', effects: { pollinate: 0.25, power: 0.03 } },
+      { price: 640, text: 'Опылители: рост +35%', effects: { pollinate: 0.35, power: 0.04 } },
+    ],
+  },
+  lab: {
+    name: 'Лаборатория',
+    note: 'Учёные подсказывают, как выгоднее продавать урожай.',
+    plot: 'module',
+    stage: 4,
+    levels: [
+      { price: 300, text: 'Продажи +5%', effects: { sellBonus: 0.05, power: 0.2 } },
+      { price: 600, text: 'Продажи +10%', effects: { sellBonus: 0.1, power: 0.24 } },
+      { price: 1000, text: 'Продажи +15%', effects: { sellBonus: 0.15, power: 0.28 } },
+    ],
+  },
+  pen: {
+    name: 'Загон',
+    note: 'Коровы дают молоко, овцы шерсть. Всё идёт на продажу.',
+    plot: 'module',
+    stage: 5,
+    levels: [
+      { price: 220, text: 'Молоко и шерсть: 6 кредитов в минуту', effects: { income: 6, power: 0.04 } },
+      { price: 440, text: '12 кредитов в минуту', effects: { income: 12, power: 0.05 } },
+      { price: 800, text: '20 кредитов в минуту', effects: { income: 20, power: 0.06 } },
+    ],
+  },
+  greenhouse: {
+    name: 'Вертикальная теплица',
+    note: 'Ярусы зелени на небольшой площадке: с каждой грядки собирается чуть больше.',
+    plot: 'module',
+    stage: 5,
+    levels: [
+      { price: 260, text: 'Урожай +5%', effects: { yieldBonus: 0.05, power: 0.1 } },
+      { price: 520, text: 'Урожай +10%', effects: { yieldBonus: 0.1, power: 0.12 } },
+      { price: 900, text: 'Урожай +15%', effects: { yieldBonus: 0.15, power: 0.14 } },
+    ],
+  },
+  kitchen: {
+    name: 'Кухня',
+    note: 'Готовит блюда из урожая и продаёт их дороже.',
+    plot: 'module',
+    stage: 6,
+    levels: [
+      { price: 380, text: 'Блюда: продажи +10%', effects: { sellBonus: 0.1, power: 0.2 } },
+      { price: 760, text: 'Блюда: продажи +20%', effects: { sellBonus: 0.2, power: 0.24 } },
+      { price: 1200, text: 'Блюда: продажи +30%', effects: { sellBonus: 0.3, power: 0.28 } },
     ],
   },
 };

@@ -1,7 +1,7 @@
 import { BALANCE } from '../config/balance.js';
 import { BUILDINGS } from '../config/buildings.js';
 import { CROPS } from '../config/crops.js';
-import { plotById } from '../config/map.js';
+import { MAP, plotById } from '../config/map.js';
 import { LIFE_MAX, STAGES, stageIndexFor } from '../config/stages.js';
 import { WEATHER } from '../config/weather.js';
 import { clamp } from '../core/math.js';
@@ -96,7 +96,8 @@ export class Simulation {
     const weather = WEATHER[this.state.weather.type];
     const income = this.total('solar') * this.sunlight * weather.solar;
     const night = this.total('nightPower') * (1 - Math.min(1, this.sunlight * 2));
-    return income - this.total('power') - night;
+    const wind = this.total('wind') * (1 - Math.min(1, this.sunlight * 2)) * weather.solar;
+    return income + wind - this.total('power') - night;
   }
 
   get waterRate() {
@@ -168,7 +169,7 @@ export class Simulation {
     if (state.credits < crop.seedPrice) return { ok: false, action, reason: 'credits' };
 
     state.credits -= crop.seedPrice;
-    Object.assign(bed, { crop: cropId, growth: 0 });
+    Object.assign(bed, { crop: cropId, growth: 0, nitrogen: false });
     // Сажаем сразу с поливом, если в баке есть вода
     const watered = state.water >= BALANCE.waterPerBed;
     if (watered) state.water -= BALANCE.waterPerBed;
@@ -195,13 +196,44 @@ export class Simulation {
     const action = 'harvest';
     if (!bed?.crop || bed.growth < 1) return { ok: false, action, reason: 'wait' };
     const cropId = bed.crop;
-    const { yield: [min, max], life } = CROPS[cropId];
-    const amount = this.rng.int(min, max);
+    const { yield: [min, max], life, nitrogen } = CROPS[cropId];
+    const amount = Math.max(1, Math.round(this.rng.int(min, max) * (1 + this.total('yieldBonus'))));
     state.store[cropId] = (state.store[cropId] ?? 0) + amount;
     Object.assign(bed, { crop: null, growth: 0 });
+    if (nitrogen) this.#feedNeighbours(bedId);
     this.bus.emit('harvest', { bedId, cropId, amount, life });
     this.addLife(life);
     return { ok: true, action, cropId, amount };
+  }
+
+  /** Азот: после гороха две соседние грядки (сверху, снизу, слева или справа) растут быстрее. */
+  #feedNeighbours(bedId) {
+    const [plotId, index] = bedId.split(':');
+    const count = this.effectsOf(plotId).beds ?? 0;
+    const cols = 3; // купол — сетка 3×3
+    const rows = Math.ceil(count / cols);
+    const i = Number(index);
+    const row = Math.floor(i / cols);
+    const col = i % cols;
+    const around = [[row - 1, col], [row + 1, col], [row, col - 1], [row, col + 1]];
+    let given = 0;
+    for (const [r, c] of around) {
+      if (given >= 2 || r < 0 || c < 0 || r >= rows || c >= cols) continue;
+      const bed = this.state.beds[`${plotId}:${r * cols + c}`];
+      if (bed) {
+        bed.nitrogen = true;
+        given++;
+      }
+    }
+  }
+
+  /** Суммарный рост грядки с учётом компостера, ульев и азота. */
+  growthSpeedOf(bedId, bed) {
+    const base = this.domeOf(bedId).growth;
+    const compost = 1 + this.total('compost');
+    const bees = CROPS[bed.crop]?.pollinated ? 1 + Math.min(0.35, this.total('pollinate')) : 1;
+    const nitrogen = bed.nitrogen ? 1.1 : 1;
+    return base * compost * bees * nitrogen;
   }
 
   // ── Торговля ─────────────────────────────────────────────────────────
@@ -210,7 +242,7 @@ export class Simulation {
     const { state } = this;
     const count = Math.min(amount, state.store[cropId] ?? 0);
     if (count <= 0) return { ok: false, reason: 'empty' };
-    const credits = count * CROPS[cropId].sellPrice;
+    const credits = Math.round(count * CROPS[cropId].sellPrice * (1 + this.total('sellBonus')));
     state.store[cropId] -= count;
     state.credits += credits;
     this.bus.emit('sell', { cropId, amount: count, credits });
