@@ -13,8 +13,10 @@ export function createOrder(sim) {
     return { id: number, ...CLIENTS[client], ...rest, items: { ...rest.items } };
   }
 
-  // Свежеоткрытые культуры попадают в заказы чаще
-  const pool = [...CROP_IDS, ...DISH_IDS, ...ANIMAL_IDS].filter((id) => sim.isProductOpen(id)).flatMap((id, i) => Array(i + 1).fill(id));
+  // Свежеоткрытые культуры попадают в заказы чаще; orderWeight (config/animals.js) — дополнительный вес товара
+  const pool = [...CROP_IDS, ...DISH_IDS, ...ANIMAL_IDS]
+    .filter((id) => sim.isProductOpen(id))
+    .flatMap((id, i) => Array((i + 1) * (PRODUCTS[id].orderWeight ?? 1)).fill(id));
   const kinds = rng.int(1, ORDER_RULES.maxKinds);
   const items = {};
   let price = 0;
