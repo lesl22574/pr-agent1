@@ -1,11 +1,9 @@
-import { BALANCE } from './config/balance.js';
 import { PRODUCTS } from './config/dishes.js';
 import { STAGES } from './config/stages.js';
 import { EventBus } from './core/events.js';
 import { clearGame, loadGame, loadSettings, saveGame, saveSettings } from './core/storage.js';
 import { Sound } from './audio/Sound.js';
 import { Simulation } from './sim/Simulation.js';
-import { plural } from './ui/dom.js';
 import { TitleScreen } from './ui/TitleScreen.js';
 import { Ui } from './ui/Ui.js';
 import { HOME_VIEW, LAUNCH_VIEW, SCENIC_VIEW } from './world/CameraRig.js';
@@ -27,7 +25,6 @@ export class Game {
 
     const save = loadGame();
     this.sim = new Simulation({ bus: this.bus, state: save?.state });
-    this.awaySeconds = save ? this.#catchUp(save.awaySeconds) : 0;
 
     this.stage = new Stage(container);
     this.stage.setQuality(this.settings.quality);
@@ -57,13 +54,6 @@ export class Game {
     this.#autosave();
   }
 
-  /** Время, проведённое вне игры, тоже идёт на пользу ферме. */
-  #catchUp(seconds) {
-    const credited = Math.min(seconds, BALANCE.offlineSeconds);
-    this.bus.quietly(() => this.sim.step(credited));
-    return credited;
-  }
-
   // ── Начало игры и режим любования ────────────────────────────────────
 
   #showTitle(hasSave) {
@@ -83,10 +73,6 @@ export class Game {
     this.input.enabled = true;
     this.goHome(1.7);
     this.world.farmer.wave();
-    if (this.awaySeconds > 90) {
-      const minutes = Math.round(this.awaySeconds / 60);
-      this.ui.toast(`С возвращением! Ферма работала без вас ${minutes} ${plural(minutes, 'минуту', 'минуты', 'минут')}.`, 'sun');
-    }
   }
 
   /** У каждого вида есть поправка для узкого экрана: главное должно помещаться целиком. */
@@ -217,13 +203,8 @@ export class Game {
     this.saveWait = AUTOSAVE_SECONDS;
     addEventListener('pagehide', () => this.save());
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        this.hiddenAt = Date.now();
-        this.save();
-      } else if (this.started && this.hiddenAt) {
-        this.#catchUp((Date.now() - this.hiddenAt) / 1000);
-        this.hiddenAt = 0;
-      }
+      // Симуляция идёт только в активной вкладке: в фоне кадры не приходят, догона нет.
+      if (document.hidden) this.save();
       this.sound.setPaused(document.hidden);
     });
   }

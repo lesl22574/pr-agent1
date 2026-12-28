@@ -19,14 +19,14 @@ const write = (key, value) => {
   }
 };
 
-export const saveGame = (state) => write(SAVE_KEY, { state, savedAt: Date.now() });
+export const saveGame = (state) => write(SAVE_KEY, { state });
 
-/** @returns {{ state: object, awaySeconds: number } | null} */
+/** @returns {{ state: object } | null} */
 export function loadGame() {
   const save = read(SAVE_KEY);
   const state = restoreState(save?.state);
   if (!state) return null;
-  return { state, awaySeconds: Math.max(0, (Date.now() - save.savedAt) / 1000) };
+  return { state };
 }
 
 export function clearGame() {
