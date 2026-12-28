@@ -4,6 +4,10 @@ import { clamp } from './core/math.js';
 import { applyDevParams } from './dev.js';
 import { Platform } from './platform/Platform.js';
 
+// Игра сама обрабатывает нажатия: правая кнопка и долгое нажатие на телефоне не открывают меню браузера.
+// Запрет на весь документ, а не только на холст, потому что стартовый экран лежит поверх холста.
+document.addEventListener('contextmenu', (event) => event.preventDefault());
+
 const container = document.querySelector('#game');
 
 function showNoWebGL(reason = '') {
