@@ -137,9 +137,9 @@ export const BUILDINGS = {
     plot: 'coop',
     stage: 3,
     levels: [
-      { price: 150, text: '2 яйца в минуту', effects: { output: 2, power: 0.04 } },
-      { price: 300, text: '4 яйца в минуту', effects: { output: 4, power: 0.05 } },
-      { price: 550, text: '7 яиц в минуту', effects: { output: 7, power: 0.06 } },
+      { price: 150, text: '1 яйцо в минуту', effects: { output: 1, power: 0.04 } },
+      { price: 300, text: '3 яйца в минуту', effects: { output: 3, power: 0.05 } },
+      { price: 550, text: '5 яиц в минуту', effects: { output: 5, power: 0.06 } },
     ],
   },
   beehive: {

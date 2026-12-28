@@ -5,7 +5,7 @@
  * producer — постройка, которая производит товар (см. config/buildings.js).
  */
 export const ANIMAL_PRODUCTS = {
-  eggs: { name: 'Яйца', note: 'Свежие яйца из курятника.', sellPrice: 2, yield: [2, 4], life: 1, producer: 'coop' },
+  eggs: { name: 'Яйца', note: 'Свежие яйца из курятника.', sellPrice: 2, yield: [1, 2], life: 1, producer: 'coop' },
   milk: { name: 'Молоко', note: 'Молоко из коровника.', sellPrice: 1, yield: [3, 5], life: 1, producer: 'cowPen' },
   wool: { name: 'Шерсть', note: 'Шерсть с овчарни.', sellPrice: 1, yield: [3, 5], life: 1, producer: 'sheepPen' },
 };

@@ -294,7 +294,7 @@ test('яйца и молоко входят в рецепты блюд', () => {
 test('животные: курятник производит яйца на склад, их можно продать', () => {
   const sim = newSim({ credits: 0, stage: 5, life: STAGES[5].life });
   sim.state.buildings['coop-2'] = { type: 'coop', level: 1 };
-  assert.equal(sim.effectsOf('coop-2').output, 2);
+  assert.equal(sim.effectsOf('coop-2').output, 1);
   assert.equal(sim.isProductOpen('eggs'), true);
 
   sim.produce('eggs', 2.5); // дробная часть копится, целые штуки уходят на склад
