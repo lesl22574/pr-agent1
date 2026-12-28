@@ -30,7 +30,7 @@ export class Buildings {
   /** Свободная площадка видна, если на ней уже можно что-то построить. */
   refreshMarkers() {
     for (const plot of MAP.plots) {
-      this.markers[plot.id].group.visible = !this.views[plot.id] && (plot.kind === 'module' || this.sim.isBuildingOpen('dome'));
+      this.markers[plot.id].group.visible = !this.views[plot.id] && (plot.kind !== 'dome' || this.sim.isBuildingOpen('dome'));
     }
   }
 

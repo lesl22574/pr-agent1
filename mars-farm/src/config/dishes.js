@@ -12,6 +12,8 @@ export const RECIPES = {
   bread: { name: 'Хлеб', note: 'Пшеница с ячменём, как на Земле.', ingredients: ['wheat', 'barley'], cost: 600, color: '#d9a05b' },
   juice: { name: 'Сок', note: 'Томат с клубникой.', ingredients: ['tomato', 'strawberry'], cost: 700, color: '#ff6f8a' },
   soup: { name: 'Овощной суп', note: 'Картофель, морковь и свёкла: горячо и сытно.', ingredients: ['potato', 'carrot', 'beet'], cost: 900, color: '#e6825a' },
+  omelet: { name: 'Омлет', note: 'Яйца с томатом: быстро и сытно.', ingredients: ['eggs', 'tomato'], cost: 450, color: '#ffd27a' },
+  milkshake: { name: 'Молочный коктейль', note: 'Молоко с клубникой, как на Земле.', ingredients: ['milk', 'strawberry'], cost: 650, color: '#ffb3c6' },
 };
 
 /** Цена блюда до надбавки кухни: сумма ингредиентов ×1,3. */
@@ -23,7 +25,7 @@ export const DISH_IDS = Object.keys(RECIPES);
 export const DISHES = Object.fromEntries(
   DISH_IDS.map((id) => {
     const recipe = RECIPES[id];
-    const sum = recipe.ingredients.reduce((total, cropId) => total + CROPS[cropId].sellPrice, 0);
+    const sum = recipe.ingredients.reduce((total, itemId) => total + (CROPS[itemId] ?? ANIMAL_PRODUCTS[itemId]).sellPrice, 0);
     return [
       id,
       {

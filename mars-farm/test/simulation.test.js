@@ -258,10 +258,36 @@ test('блюдо дороже суммы ингредиентов, а кухня
   assert.equal(sim.unitPrice('soup'), Math.round(PRODUCTS.soup.sellPrice * 1.3));
 });
 
+test('курятник и коровник строятся только на своих площадках', () => {
+  const sim = newSim({ credits: 9999, stage: 5, life: STAGES[5].life });
+  assert.equal(sim.build('pad-3', 'coop').ok, false, 'курятник не ставится на обычную площадку');
+  assert.equal(sim.build('pad-3', 'cowPen').ok, false, 'коровник не ставится на обычную площадку');
+  assert.equal(sim.build('pen-1', 'coop').ok, false, 'курятник не ставится на загон для коров');
+  assert.equal(sim.build('coop-1', 'cowPen').ok, false, 'коровник не ставится на площадку курятника');
+  assert.equal(sim.build('coop-1', 'coop').ok, true);
+  assert.equal(sim.build('pen-1', 'cowPen').ok, true);
+  assert.equal(sim.build('pad-3', 'sheepPen').ok, true, 'овчарня по-прежнему на обычной площадке');
+});
+
+test('яйца и молоко входят в рецепты блюд', () => {
+  const sim = newSim({ credits: 9999, stage: 6, life: STAGES[6].life });
+  sim.build('coop-1', 'coop');
+  sim.build('pen-1', 'cowPen');
+  sim.state.recipes.push('omelet', 'milkshake');
+  sim.state.store.eggs = 1;
+  sim.state.store.tomato = 1;
+  sim.state.store.milk = 1;
+  sim.state.store.strawberry = 1;
+  assert.equal(sim.cookable('omelet'), 0, 'без кухни не готовится');
+  sim.build('pad-4', 'kitchen');
+  assert.equal(sim.cookable('omelet'), 1);
+  assert.equal(sim.cookable('milkshake'), 1);
+});
+
 test('животные: курятник производит яйца на склад, их можно продать', () => {
   const sim = newSim({ credits: 0, stage: 5, life: STAGES[5].life });
-  sim.state.buildings['pad-9'] = { type: 'coop', level: 1 };
-  assert.equal(sim.effectsOf('pad-9').output, 2);
+  sim.state.buildings['coop-2'] = { type: 'coop', level: 1 };
+  assert.equal(sim.effectsOf('coop-2').output, 2);
   assert.equal(sim.isProductOpen('eggs'), true);
 
   sim.produce('eggs', 2.5); // дробная часть копится, целые штуки уходят на склад

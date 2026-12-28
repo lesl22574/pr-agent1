@@ -31,6 +31,11 @@ export const MAP = {
     { id: 'pad-14', kind: 'module', x: 9, z: 17 },
     { id: 'pad-15', kind: 'module', x: 15, z: 15 },
     { id: 'pad-16', kind: 'module', x: 17, z: -15 },
+    /* Загоны: свои площадки, на них ставится только курятник или коровник. */
+    { id: 'coop-1', kind: 'coop', x: 6, z: -24 },
+    { id: 'coop-2', kind: 'coop', x: -24, z: -8 },
+    { id: 'pen-1', kind: 'pen', x: -22, z: 16 },
+    { id: 'pen-2', kind: 'pen', x: -26, z: 0 },
   ],
 
   /** Свободные места под декор: ставится по порядку покупки. */
