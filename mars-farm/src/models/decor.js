@@ -7,10 +7,20 @@ import { Kit } from './kit.js';
  * Новый декор: добавьте запись в config/decor.js и функцию с тем же id сюда.
  */
 const DECOR_MODELS = {
-  sundial(k) {
-    k.cyl(0.08, 0.1, 0.6, 6, C.steel, { y: 0 });
-    k.cyl(0.5, 0.5, 0.06, 8, C.sand, { y: 0.6 });
-    k.box(0.04, 0.4, 0.04, C.dark, { y: 0.9, rx: -0.9 });
+  stoneCircle(k) {
+    // Семь красных камней по кругу, между ними — низкие фонари, которые светятся ночью.
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const x = Math.sin(a) * 0.6;
+      const z = Math.cos(a) * 0.6;
+      k.ico(0.2, 1, C.rock[i % C.rock.length], { x, z, y: 0.1, sy: 0.7, top: '#d9785a', vary: 0.04 });
+      const b = a + Math.PI / n;
+      const lx = Math.sin(b) * 0.6;
+      const lz = Math.cos(b) * 0.6;
+      k.cyl(0.03, 0.04, 0.22, 5, C.steel, { x: lx, z: lz, y: 0 });
+      k.ico(0.07, 0, C.lamp, { x: lx, z: lz, y: 0.26, glow: 0.6, night: 0.8 });
+    }
   },
   gnomes(k) {
     for (const x of [-0.35, 0.35]) {
