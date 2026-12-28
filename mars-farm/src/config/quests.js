@@ -105,7 +105,7 @@ export const QUESTS = [
     focus: 'beds',
   },
   {
-    title: 'Оживите планету',
+    title: 'Озелените планету',
     hint: 'Последний этап озеленения — «Живая планета».',
     current: (state) => state.stage,
     count: 7,
