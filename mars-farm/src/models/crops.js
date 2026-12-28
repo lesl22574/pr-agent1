@@ -61,7 +61,7 @@ const GROWTH = {
   barley: { layout: FIELD, leaf: '#c7b65a', tip: '#e8d27a', length: 0.4, width: 0.05, count: 3 },
   pepper: { layout: FOUR, leaf: '#3f9a41', tip: '#6dc04f', length: 0.34, width: 0.2, count: 6 },
   cabbage: { layout: FOUR, leaf: '#5aa844', tip: '#9fd27a', length: 0.4, width: 0.3, count: 7 },
-  beet: { layout: NINE, leaf: '#3f8f3a', tip: '#6fbf5a', length: 0.34, width: 0.2, count: 5 },
+  beet: { layout: NINE, leaf: '#6b8f2a', tip: '#b8d86a', length: 0.4, width: 0.16, count: 4 },
   corn: { layout: FOUR, leaf: '#6fb34a', tip: '#a6d86a', length: 0.46, width: 0.14, count: 5 },
   strawberry: { layout: NINE, leaf: '#3f9a41', tip: '#6dc04f', length: 0.24, width: 0.16, count: 5 },
   spirulina: { layout: FIVE, leaf: '#1f8f8a', tip: '#5fe0c8', length: 0.28, width: 0.14, count: 5 },
@@ -334,8 +334,10 @@ const fruits = {
     k.around(6, () => k.leaf(0.34, 0.2, '#5aa844', { y: 0.06, rx: 0.8, bend: 0.5, top: '#8fca6a' }));
   },
   beet: (k) => {
-    k.ico(0.22, 1, '#8a1f4a', { y: 0.18, sy: 1.0, top: '#c63a6e', vary: 0.05 });
-    k.around(5, () => k.leaf(0.32, 0.14, '#3f8f3a', { y: 0.34, rx: 1.1, bend: 0.4, top: '#6fbf5a' }));
+    // Свёкла: вытянутый тёмно-бордовый корень, крупные листья с красноватым оттенком.
+    k.ico(0.19, 1, '#5e1233', { y: 0.2, sy: 1.5, top: '#9a2a55', vary: 0.04 });
+    k.cyl(0.035, 0.01, 0.12, 5, '#e8c6d4', { y: -0.02 });
+    k.around(6, () => k.leaf(0.26, 0.13, '#6b8f2a', { y: 0.42, rx: 1.0, bend: 0.6, top: '#b8d86a' }));
   },
   corn: (k) => {
     k.cyl(0.1, 0.12, 0.5, 8, '#f5c531', { y: 0.22, rz: -0.3, top: '#ffe27a', vary: 0.04 });
