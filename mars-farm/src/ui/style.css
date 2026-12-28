@@ -107,7 +107,7 @@ button.facet:active, .button:not(:disabled):active, .start:active { transform: t
 .chip-icon .icon { font-size: 26px; }
 .chip-body { display: grid; gap: 4px; }
 .chip-value { font: 600 14px/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.chip[data-kind='credits'] .chip-value { font-size: 17px; min-width: 2.4em; }
+.chip[data-kind='credits'] .chip-value { font-size: 17px; min-width: 6.2em; text-align: right; }
 .chip .meter { min-width: 68px; }
 .chip[data-kind='water'] .meter i { background: var(--water); }
 .chip.is-low .chip-value { color: #b3421a; }
