@@ -16,7 +16,7 @@ export function createOrder(sim) {
   // Свежеоткрытые культуры попадают в заказы чаще; orderWeight (config/animals.js) — дополнительный вес товара
   const pool = [...CROP_IDS, ...DISH_IDS, ...ANIMAL_IDS]
     .filter((id) => sim.isProductOpen(id))
-    .flatMap((id, i) => Array((i + 1) * (PRODUCTS[id].orderWeight ?? 1)).fill(id));
+    .flatMap((id, i) => Array(Math.round((i + 1) * (PRODUCTS[id].orderWeight ?? 1))).fill(id));
   const kinds = rng.int(1, ORDER_RULES.maxKinds);
   const items = {};
   let price = 0;
