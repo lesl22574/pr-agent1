@@ -31,7 +31,6 @@ export class TopBar {
     this.clockIcon = h('span.clock-icon');
     this.clockText = h('span.clock-text');
     this.weather = h('span.clock-weather');
-    this.speedButton = h('button.facet.tool.speed', { onclick: () => game.toggleSpeed(), title: 'Скорость времени (пробел)' });
     this.el = h(
       'header.top',
       {},
@@ -41,7 +40,6 @@ export class TopBar {
         'div.tools',
         {},
         h('div.facet.clock', {}, this.clockIcon, h('span.clock-lines', {}, this.clockText, this.weather)),
-        this.speedButton,
         h('button.facet.tool.photo', { onclick: () => game.setPhoto(true), title: 'Режим любования (P)', 'aria-label': 'Режим любования', html: icon('camera') }),
         h('button.facet.tool', { onclick: () => ui.toggle('menu'), title: 'Меню', 'aria-label': 'Меню', html: icon('menu') }),
       ),
@@ -106,8 +104,5 @@ export class TopBar {
     }
     setText(this.clockText, `Сол ${sim.sol} · ${dayPart(dayTime)}`);
     setText(this.weather, WEATHER[state.weather.type].name);
-    setText(this.speedButton, `${this.game.speed}×`);
-    this.speedButton.classList.toggle('is-on', this.game.speed > 1);
-    this.speedButton.setAttribute('aria-label', `Скорость времени: ${this.game.speed}`);
   }
 }

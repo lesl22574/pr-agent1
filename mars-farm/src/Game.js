@@ -11,7 +11,6 @@ import { Input } from './world/Input.js';
 import { Stage } from './world/Stage.js';
 import { World } from './world/World.js';
 
-const SPEEDS = [1, 2, 4];
 const AUTOSAVE_SECONDS = 10;
 
 /**
@@ -182,11 +181,6 @@ export class Game {
 
   upgrade(plotId) {
     this.sim.upgrade(plotId);
-  }
-
-  toggleSpeed() {
-    this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length];
-    this.ui.update();
   }
 
   // ── Настройки и сохранение ───────────────────────────────────────────

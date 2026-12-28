@@ -165,10 +165,6 @@ export class Ui {
     else if (e.code === 'KeyI') this.toggle('store');
     else if (e.code === 'KeyP') game.setPhoto(true);
     else if (e.code === 'KeyM') game.changeSettings({ sound: !game.settings.sound, music: !game.settings.sound });
-    else if (e.code === 'Space' && !e.target.closest?.('button')) {
-      e.preventDefault();
-      game.toggleSpeed();
-    }
   }
 
   // ── Обновление ───────────────────────────────────────────────────────
