@@ -1,7 +1,7 @@
 {
   "name": "mars-farm",
   "version": "0.1.0",
-  "description": "Ферма на Марсе — браузерный прототип low poly игры на three.js",
+  "description": "Ферма на Марсе — браузерная low poly игра на three.js",
   "private": true,
   "type": "module",
   "scripts": {
