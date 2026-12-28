@@ -315,12 +315,20 @@ Object.assign(BUILDING_MODELS, {
     k.cap(0.6, 10, 4, C.teal, { y: 1.15 + level * 0.05, sy: 0.7 });
     k.box(0.5, 0.02, 0.04, C.teal, { y: 0.7, z: 0.66, glow: 0.8, night: 1 });
   }),
-  pen: plainBuilding((k, level) => {
+  cowPen: plainBuilding((k, level) => {
     for (const [x, z] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) k.cyl(0.05, 0.05, 0.6, 4, C.sand, { x, z, y: 0.55 });
     k.box(2.0, 0.05, 0.05, C.sand, { y: 0.7, z: -0.9 });
     k.box(2.0, 0.05, 0.05, C.sand, { y: 0.7, z: 0.9 });
-    k.ico(0.32, 1, '#fff6e6', { x: -0.4, y: 0.5, z: 0.2, sx: 1.4 });
-    k.ico(0.26, 1, '#8a5a3a', { x: 0.45, y: 0.45, z: -0.2, sx: 1.3 });
+    k.box(0.9, 0.5, 0.55, '#fff6e6', { x: -0.4, y: 0.5, z: 0.1 });
+    k.box(0.9, 0.5, 0.55, '#8a5a3a', { x: 0.5, y: 0.5, z: -0.2 });
+    for (let i = 0; i < level; i++) k.box(0.1, 0.3, 0.1, C.steel, { x: 0.8 - i * 0.2, y: 0.25, z: 0.5 });
+  }),
+  sheepPen: plainBuilding((k, level) => {
+    for (const [x, z] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) k.cyl(0.05, 0.05, 0.6, 4, C.sand, { x, z, y: 0.55 });
+    k.box(2.0, 0.05, 0.05, C.sand, { y: 0.7, z: -0.9 });
+    k.box(2.0, 0.05, 0.05, C.sand, { y: 0.7, z: 0.9 });
+    k.ico(0.34, 1, '#fffaf0', { x: -0.4, y: 0.45, z: 0.2, sx: 1.3 });
+    k.ico(0.3, 1, '#fffaf0', { x: 0.45, y: 0.42, z: -0.2, sx: 1.2 });
     for (let i = 0; i < level; i++) k.box(0.1, 0.3, 0.1, C.steel, { x: 0.8 - i * 0.2, y: 0.25, z: 0.5 });
   }),
   greenhouse: plainBuilding((k, level) => {

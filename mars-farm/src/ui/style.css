@@ -438,3 +438,7 @@ button.facet:active, .button:not(:disabled):active, .start:active { transform: t
   .banner.is-shown { animation: none; transform: translateX(-50%); }
   .float { animation-duration: 1.3s !important; }
 }
+
+/* Декор: заголовки уровней и отметка «установлено» */
+.tier { margin: 12px 0 2px; font-size: 13px; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.06em; }
+.tag { font-size: 12px; font-weight: 600; opacity: 0.8; white-space: nowrap; }

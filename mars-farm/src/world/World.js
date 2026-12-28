@@ -11,6 +11,7 @@ import { GLOW_COUNT, material, uniforms } from '../models/materials.js';
 import { Base } from './Base.js';
 import { BED_FX, Beds, SOIL_Y } from './Beds.js';
 import { Buildings } from './Buildings.js';
+import { Decor } from './Decor.js';
 import { CameraRig } from './CameraRig.js';
 import { Lake } from './Lake.js';
 import { Nature } from './Nature.js';
@@ -48,6 +49,7 @@ export class World {
     this.lake = new Lake(this.sun);
     this.buildings = new Buildings({ sim, tweens: this.tweens, particles: this.particles, sun: this.sun });
     this.beds = new Beds(sim);
+    this.decor = new Decor({ sim });
     this.rig = new CameraRig(camera);
     this.nav = new NavGrid();
     this.nav.rebuild(sim.state.buildings);
@@ -69,7 +71,7 @@ export class World {
 
     scene.add(
       this.terrain.mesh, this.lake.mesh, this.base.group, this.nature.group,
-      this.buildings.group, this.beds.group, this.farmer.group, this.rover.group, this.rocket.group,
+      this.buildings.group, this.beds.group, this.decor.group, this.farmer.group, this.rover.group, this.rocket.group,
     );
     this.#listen();
   }
@@ -97,6 +99,7 @@ export class World {
       this.nav.rebuild(this.sim.state.buildings);
     });
     bus.on('upgrade', ({ plotId }) => buildings.upgrade(plotId));
+    bus.on('decor', ({ decorId }) => this.decor.add(decorId));
     bus.on('order:done', () => this.rocket.launch());
     bus.on('stage', () => {
       buildings.refreshMarkers();

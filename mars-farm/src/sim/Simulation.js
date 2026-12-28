@@ -1,6 +1,7 @@
 import { BALANCE } from '../config/balance.js';
 import { BUILDINGS } from '../config/buildings.js';
 import { CROPS } from '../config/crops.js';
+import { DECOR } from '../config/decor.js';
 import { MAP, plotById } from '../config/map.js';
 import { LIFE_MAX, STAGES, stageIndexFor } from '../config/stages.js';
 import { WEATHER } from '../config/weather.js';
@@ -318,6 +319,24 @@ export class Simulation {
     building.level++;
     this.bus.emit('upgrade', { plotId, type: building.type, level: building.level });
     return { ok: true };
+  }
+
+  // ── Декор ────────────────────────────────────────────────────────────
+
+  /** Покупает декор; он встаёт на следующее свободное место. */
+  buyDecor(decorId) {
+    const { state } = this;
+    const info = DECOR[decorId];
+    const action = 'decor';
+    if (!info || state.stage < info.stage) return { ok: false, action, reason: 'locked' };
+    if (state.decor.includes(decorId)) return { ok: false, action, reason: 'busy' };
+    if (state.decor.length >= MAP.decorSpots.length) return { ok: false, action, reason: 'busy' };
+    if (state.credits < info.price) return { ok: false, action, reason: 'credits' };
+
+    state.credits -= info.price;
+    state.decor.push(decorId);
+    this.bus.emit('decor', { decorId, index: state.decor.length - 1 });
+    return { ok: true, action };
   }
 
   // ── Погода ───────────────────────────────────────────────────────────

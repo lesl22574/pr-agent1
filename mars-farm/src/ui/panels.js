@@ -1,4 +1,5 @@
 import { BUILDINGS, BUILDING_IDS } from '../config/buildings.js';
+import { DECOR, DECOR_IDS } from '../config/decor.js';
 import { CROPS, CROP_IDS } from '../config/crops.js';
 import { plotById } from '../config/map.js';
 import { STAGES } from '../config/stages.js';
@@ -125,6 +126,55 @@ export class OrdersPanel extends Panel {
     const text = h('span');
     this.live(() => setText(text, `Новый заказ появится через ${Math.max(1, Math.ceil(slot.wait))} с`));
     return h('article.card.order-wait', {}, h('span', { html: icon('refresh') }), text);
+  }
+}
+
+const DECOR_TIERS = { 0: 'Простой', 3: 'Средний', 5: 'Поздний' };
+
+/** Декор: покупается за кредиты, очков не даёт. Ставится сам на свободное место. */
+export class DecorPanel extends Panel {
+  constructor(game, ui) {
+    super(game, ui, { title: 'Декор', iconName: 'decor' });
+  }
+
+  key() {
+    return `${this.sim.state.stage}|${this.sim.state.decor.join()}`;
+  }
+
+  render() {
+    const { sim, game } = this;
+    const placed = sim.state.decor.length;
+    const out = [h('p.tip', {}, `Установлено: ${placed}. Декор не даёт очков, только вид.`)];
+    let tier = null;
+    for (const id of DECOR_IDS) {
+      const info = DECOR[id];
+      if (DECOR_TIERS[info.stage] !== tier) {
+        tier = DECOR_TIERS[info.stage];
+        out.push(h('h3.tier', {}, tier));
+      }
+      const bought = sim.state.decor.includes(id);
+      const locked = sim.state.stage < info.stage;
+      out.push(
+        h(
+          'article.card.option',
+          { 'data-bought': bought },
+          h('img.option-image', { src: this.ui.thumbs.decor[id], alt: '' }),
+          h(
+            'div.option-text',
+            {},
+            h('h3', {}, info.name),
+            h('p.card-note', {}, info.note),
+            locked && h('p.effect', { html: `${icon('lock')}<span>Откроется на этапе «${STAGES[info.stage].name}»</span>` }),
+          ),
+          bought
+            ? h('span.tag', {}, 'Установлено')
+            : locked
+              ? null
+              : this.buyButton('Поставить', info.price, () => game.buyDecor(id)),
+        ),
+      );
+    }
+    return out;
   }
 }
 

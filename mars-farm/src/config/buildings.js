@@ -162,15 +162,26 @@ export const BUILDINGS = {
       { price: 1000, text: 'Продажи +15%', effects: { sellBonus: 0.15, power: 0.28 } },
     ],
   },
-  pen: {
-    name: 'Загон',
-    note: 'Коровы дают молоко, овцы шерсть. Всё идёт на продажу.',
+  cowPen: {
+    name: 'Коровник',
+    note: 'Коровы дают молоко, которое хорошо продаётся.',
     plot: 'module',
     stage: 5,
     levels: [
-      { price: 220, text: 'Молоко и шерсть: 6 кредитов в минуту', effects: { income: 6, power: 0.04 } },
-      { price: 440, text: '12 кредитов в минуту', effects: { income: 12, power: 0.05 } },
-      { price: 800, text: '20 кредитов в минуту', effects: { income: 20, power: 0.06 } },
+      { price: 220, text: 'Молоко: 6 кредитов в минуту', effects: { income: 6, power: 0.04 } },
+      { price: 440, text: 'Молоко: 12 кредитов в минуту', effects: { income: 12, power: 0.05 } },
+      { price: 800, text: 'Молоко: 20 кредитов в минуту', effects: { income: 20, power: 0.06 } },
+    ],
+  },
+  sheepPen: {
+    name: 'Овчарня',
+    note: 'Овцы дают шерсть. Нужна вторая площадка, чтобы держать и тех, и других.',
+    plot: 'module',
+    stage: 5,
+    levels: [
+      { price: 200, text: 'Шерсть: 5 кредитов в минуту', effects: { income: 5, power: 0.04 } },
+      { price: 400, text: 'Шерсть: 10 кредитов в минуту', effects: { income: 10, power: 0.05 } },
+      { price: 750, text: 'Шерсть: 18 кредитов в минуту', effects: { income: 18, power: 0.06 } },
     ],
   },
   greenhouse: {

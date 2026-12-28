@@ -1,6 +1,7 @@
 import { BALANCE } from '../config/balance.js';
 import { BUILDINGS } from '../config/buildings.js';
 import { CROPS } from '../config/crops.js';
+import { DECOR } from '../config/decor.js';
 import { MAP, plotById } from '../config/map.js';
 import { stageIndexFor } from '../config/stages.js';
 import { WEATHER } from '../config/weather.js';
@@ -31,6 +32,7 @@ export function createState() {
     orders: [],
     ordersCreated: 0,
     ordersDone: 0,
+    decor: [],
     quest: { index: 0, progress: 0 },
     weather: { type: 'clear', left: 140 },
     giftTimer: 0,
@@ -71,6 +73,7 @@ export function restoreState(raw) {
     (order) => !order.items || Object.keys(order.items).every((id) => CROPS[id]),
   );
   if (!WEATHER[state.weather.type]) state.weather = { type: 'clear', left: 60 };
+  state.decor = (state.decor ?? []).filter((id) => DECOR[id]).slice(0, MAP.decorSpots.length);
   state.stage = stageIndexFor(state.life);
   return state;
 }

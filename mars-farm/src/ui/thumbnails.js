@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { BUILDING_IDS } from '../config/buildings.js';
 import { CROP_IDS } from '../config/crops.js';
 import { BUILDING_MODELS } from '../models/buildings.js';
+import { createDecorModel } from '../models/decor.js';
+import { DECOR_IDS } from '../config/decor.js';
 import { fruitGeometry } from '../models/crops.js';
 import { createDome } from '../models/dome.js';
 import { material, uniforms } from '../models/materials.js';
@@ -58,7 +60,16 @@ export function renderThumbnails() {
     }),
   );
 
+  const decor = Object.fromEntries(
+    DECOR_IDS.map((id) => {
+      const group = createDecorModel(id);
+      const image = shoot(group, { height: 0.42, zoom: 0.8 });
+      group.traverse((child) => child.geometry?.dispose());
+      return [id, image];
+    }),
+  );
+
   renderer.dispose();
   renderer.forceContextLoss();
-  return { crops, buildings };
+  return { crops, buildings, decor };
 }

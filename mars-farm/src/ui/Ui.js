@@ -7,7 +7,8 @@ import { STAGES } from '../config/stages.js';
 import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 import { Overlay } from './Overlay.js';
-import { MenuPanel, OrdersPanel, PlotPanel, StagesPanel, StorePanel } from './panels.js';
+import { DecorPanel, MenuPanel, OrdersPanel, PlotPanel, StagesPanel, StorePanel } from './panels.js';
+import { DECOR } from '../config/decor.js';
 import { QuestCard } from './QuestCard.js';
 import { SeedBar } from './SeedBar.js';
 import { renderThumbnails } from './thumbnails.js';
@@ -31,6 +32,7 @@ export class Ui {
     this.panels = {
       orders: new OrdersPanel(game, this),
       store: new StorePanel(game, this),
+      decor: new DecorPanel(game, this),
       plot: new PlotPanel(game, this),
       stages: new StagesPanel(game, this),
       menu: new MenuPanel(game, this),
@@ -39,6 +41,7 @@ export class Ui {
 
     this.ordersButton = this.#sideButton('orders', 'Заказы');
     this.storeButton = this.#sideButton('store', 'Склад');
+    this.decorButton = this.#sideButton('decor', 'Декор');
     this.slot = h('div.panel-slot');
     this.leavePhoto = h('button.photo-exit.facet', { onclick: () => game.setPhoto(false), hidden: true }, 'Вернуться к ферме');
     this.hud = h(
@@ -46,7 +49,7 @@ export class Ui {
       {},
       this.top.el,
       this.quest.el,
-      h('nav.side', { 'aria-label': 'Хозяйство' }, this.ordersButton.el, this.storeButton.el),
+      h('nav.side', { 'aria-label': 'Хозяйство' }, this.ordersButton.el, this.storeButton.el, this.decorButton.el),
       this.seeds.el,
       this.slot,
     );
@@ -119,6 +122,7 @@ export class Ui {
     bus.on('harvest', ({ bedId, cropId, amount }) => this.overlay.float(above(bedId), `+${amount}`, this.thumbs.crops[cropId]));
     bus.on('plant', ({ bedId, cropId }) => this.overlay.float(above(bedId), `−${CROPS[cropId].seedPrice}`, icon('credits')));
     bus.on('sell', () => this.top.bump('credits'));
+    bus.on('decor', ({ decorId }) => this.toast(`Поставлено: ${DECOR[decorId].name}.`, 'build'));
     bus.on('order:done', ({ order, credits }) => {
       this.top.bump('credits');
       this.toast(`${order.name}: заказ в пути, +${credits} кредитов.`, 'orders');

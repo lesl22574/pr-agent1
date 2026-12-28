@@ -182,6 +182,10 @@ export class Game {
     if (this.sim.build(plotId, type).ok) this.ui.close();
   }
 
+  buyDecor(decorId) {
+    this.sim.buyDecor(decorId);
+  }
+
   upgrade(plotId) {
     this.sim.upgrade(plotId);
   }
