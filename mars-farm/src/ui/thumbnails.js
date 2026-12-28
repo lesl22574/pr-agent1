@@ -3,6 +3,8 @@ import { BUILDING_IDS } from '../config/buildings.js';
 import { CROP_IDS } from '../config/crops.js';
 import { BUILDING_MODELS } from '../models/buildings.js';
 import { createDecorModel } from '../models/decor.js';
+import { createDishModel } from '../models/dishes.js';
+import { DISH_IDS } from '../config/dishes.js';
 import { DECOR_IDS } from '../config/decor.js';
 import { fruitGeometry } from '../models/crops.js';
 import { createDome } from '../models/dome.js';
@@ -60,6 +62,16 @@ export function renderThumbnails() {
     }),
   );
 
+  // Блюда лежат в той же таблице, что и культуры: склад берёт картинку по id
+  const dishes = Object.fromEntries(
+    DISH_IDS.map((id) => {
+      const group = createDishModel(id);
+      const image = shoot(group, { height: 0.5, turn: 0.25, zoom: 0.9 });
+      group.traverse((child) => child.geometry?.dispose());
+      return [id, image];
+    }),
+  );
+
   const decor = Object.fromEntries(
     DECOR_IDS.map((id) => {
       const group = createDecorModel(id);
@@ -71,5 +83,5 @@ export function renderThumbnails() {
 
   renderer.dispose();
   renderer.forceContextLoss();
-  return { crops, buildings, decor };
+  return { crops: { ...crops, ...dishes }, buildings, decor };
 }

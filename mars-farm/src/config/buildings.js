@@ -19,6 +19,7 @@
  *   pollinate   ускорение роста опыляемых культур
  *   compost     ускорение роста всех грядок
  *   sellBonus   надбавка к продажам
+ *   dishBonus   надбавка к цене блюд (кухня)
  *   yieldBonus  надбавка к урожаю с каждой грядки
  */
 export const BUILDINGS = {
@@ -153,7 +154,7 @@ export const BUILDINGS = {
   },
   lab: {
     name: 'Лаборатория',
-    note: 'Учёные подсказывают, как выгоднее продавать урожай.',
+    note: 'Учёные подсказывают, как выгоднее продавать урожай. Здесь изучают рецепты блюд.',
     plot: 'module',
     stage: 4,
     levels: [
@@ -197,13 +198,13 @@ export const BUILDINGS = {
   },
   kitchen: {
     name: 'Кухня',
-    note: 'Готовит блюда из урожая и продаёт их дороже.',
+    note: 'Готовит блюда из урожая: ингредиенты со склада, блюдо продаётся дороже.',
     plot: 'module',
     stage: 6,
     levels: [
-      { price: 380, text: 'Блюда: продажи +10%', effects: { sellBonus: 0.1, power: 0.2 } },
-      { price: 760, text: 'Блюда: продажи +20%', effects: { sellBonus: 0.2, power: 0.24 } },
-      { price: 1200, text: 'Блюда: продажи +30%', effects: { sellBonus: 0.3, power: 0.28 } },
+      { price: 380, text: 'Блюда дороже на 10%', effects: { dishBonus: 0.1, power: 0.2 } },
+      { price: 760, text: 'Блюда дороже на 20%', effects: { dishBonus: 0.2, power: 0.24 } },
+      { price: 1200, text: 'Блюда дороже на 30%', effects: { dishBonus: 0.3, power: 0.28 } },
     ],
   },
 };

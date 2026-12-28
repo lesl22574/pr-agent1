@@ -9,6 +9,7 @@ import { icon } from './icons.js';
 import { Overlay } from './Overlay.js';
 import { DecorPanel, MenuPanel, OrdersPanel, PlotPanel, StagesPanel, StorePanel } from './panels.js';
 import { DECOR } from '../config/decor.js';
+import { DISHES, RECIPES } from '../config/dishes.js';
 import { QuestCard } from './QuestCard.js';
 import { SeedBar } from './SeedBar.js';
 import { renderThumbnails } from './thumbnails.js';
@@ -123,6 +124,8 @@ export class Ui {
     bus.on('plant', ({ bedId, cropId }) => this.overlay.float(above(bedId), `−${CROPS[cropId].seedPrice}`, icon('credits')));
     bus.on('sell', () => this.top.bump('credits'));
     bus.on('decor', ({ decorId }) => this.toast(`Поставлено: ${DECOR[decorId].name}.`, 'build'));
+    bus.on('recipe', ({ recipeId }) => this.toast(`Рецепт изучен: ${RECIPES[recipeId].name}.`, 'check'));
+    bus.on('cook', ({ dishId, amount }) => this.toast(`Приготовлено: ${DISHES[dishId].name}${amount > 1 ? ` ×${amount}` : ''}.`, 'check'));
     bus.on('order:done', ({ order, credits }) => {
       this.top.bump('credits');
       this.toast(`${order.name}: заказ в пути, +${credits} кредитов.`, 'orders');

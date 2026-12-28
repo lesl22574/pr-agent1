@@ -1,3 +1,4 @@
+import { DISHES, PRODUCTS } from '../src/config/dishes.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -218,4 +219,40 @@ test('соседи присылают кредиты, когда на семен
   sim.step(10);
   assert.equal(gifts.length, 1);
   assert.ok(sim.plant('dome-a:0', 'salad').ok);
+});
+
+test('блюда: рецепт изучается в лаборатории, готовится на кухне и продаётся', () => {
+  const sim = newSim({ credits: 2000, stage: 4, life: STAGES[4].life });
+  const { state } = sim;
+  assert.equal(sim.learnRecipe('bread').reason, 'locked'); // без лаборатории не учится
+
+  state.buildings['pad-1'] = { type: 'lab', level: 1 };
+  assert.equal(sim.learnRecipe('bread').ok, true);
+  assert.equal(state.credits, 2000 - 600);
+  assert.equal(sim.isProductOpen('bread'), false); // кухни ещё нет
+
+  state.buildings['pad-2'] = { type: 'kitchen', level: 1 };
+  state.store.wheat = 3;
+  state.store.barley = 1;
+  assert.equal(sim.cookable('bread'), 1);
+  assert.equal(sim.cook('bread', 5).amount, 1); // ячменя хватает на одно блюдо
+  assert.equal(state.store.wheat, 2);
+  assert.equal(state.store.barley, 0);
+  assert.equal(state.store.bread, 1);
+
+  const price = PRODUCTS.bread.sellPrice;
+  const before = state.credits;
+  const sold = sim.sell('bread', 1);
+  // блюдо: цена с надбавкой кухни, затем надбавка лаборатории на все продажи
+  assert.equal(sold.credits, Math.round(Math.round(price * (1 + sim.total('dishBonus'))) * (1 + sim.total('sellBonus'))));
+  assert.equal(state.credits, before + sold.credits);
+});
+
+test('блюдо дороже суммы ингредиентов, а кухня добавляет надбавку', () => {
+  const sim = newSim({ credits: 0, stage: 4 });
+  const sum = PRODUCTS.soup.sellPrice / 1.3;
+  assert.ok(PRODUCTS.soup.sellPrice > DISHES.soup.ingredients.reduce((total, id) => total + CROPS[id].sellPrice, 0));
+  assert.ok(Math.abs(sum - DISHES.soup.ingredients.reduce((total, id) => total + CROPS[id].sellPrice, 0)) < 1);
+  sim.state.buildings['pad-2'] = { type: 'kitchen', level: 3 };
+  assert.equal(sim.unitPrice('soup'), Math.round(PRODUCTS.soup.sellPrice * 1.3));
 });

@@ -1,6 +1,7 @@
 import { BUILDINGS, BUILDING_IDS } from '../config/buildings.js';
 import { DECOR, DECOR_IDS } from '../config/decor.js';
 import { CROPS, CROP_IDS } from '../config/crops.js';
+import { DISH_IDS, DISHES, PRODUCTS, RECIPES } from '../config/dishes.js';
 import { plotById } from '../config/map.js';
 import { STAGES } from '../config/stages.js';
 import { askButton, formatNumber, h, plural, setHtml, setText } from './dom.js';
@@ -91,7 +92,7 @@ export class OrdersPanel extends Panel {
     const { sim } = this;
     const items = Object.entries(order.items).map(([id, count]) => {
       const have = h('b');
-      const chip = h('span.need', { title: CROPS[id].name }, h('img', { src: this.ui.thumbs.crops[id], alt: CROPS[id].name }), have);
+      const chip = h('span.need', { title: PRODUCTS[id].name }, h('img', { src: this.ui.thumbs.crops[id], alt: PRODUCTS[id].name }), have);
       this.live(() => {
         const stored = sim.state.store[id] ?? 0;
         setText(have, `${Math.min(stored, count)} / ${count}`);
@@ -184,14 +185,14 @@ export class StorePanel extends Panel {
   }
 
   key() {
-    return CROP_IDS.filter((id) => this.sim.isCropOpen(id) || this.sim.state.store[id]).join();
+    return [...CROP_IDS, ...DISH_IDS].filter((id) => this.sim.isProductOpen(id) || this.sim.state.store[id]).join() + `|${this.sim.state.recipes.length}`;
   }
 
   render() {
     const { sim, game } = this;
     const count = (id) => sim.state.store[id] ?? 0;
-    const rows = CROP_IDS.filter((id) => sim.isCropOpen(id) || count(id)).map((id) => {
-      const crop = CROPS[id];
+    const rows = [...CROP_IDS, ...DISH_IDS].filter((id) => sim.isProductOpen(id) || count(id)).map((id) => {
+      const crop = PRODUCTS[id];
       const amount = h('b.row-count');
       const note = h('span.row-note');
       const one = h('button.button', { onclick: () => game.sell(id, 1), 'aria-label': `Продать 1: ${crop.name}` }, 'Продать 1');
@@ -208,7 +209,7 @@ export class StorePanel extends Panel {
         const n = count(id);
         const reserved = sim.state.orders.reduce((sum, order) => sum + (order.items?.[id] ?? 0), 0);
         setText(amount, n);
-        setHtml(note, reserved ? `${price(crop.sellPrice)} · для заказов: ${reserved}` : price(crop.sellPrice));
+        setHtml(note, reserved ? `${price(sim.unitPrice(id))} · для заказов: ${reserved}` : price(sim.unitPrice(id)));
         one.disabled = all.disabled = n === 0;
         row.classList.toggle('is-empty', n === 0);
       });
@@ -218,7 +219,7 @@ export class StorePanel extends Panel {
     const total = h('span.price');
     const sellAll = h('button.button.button-main.wide', { onclick: () => game.sellAll() }, h('span', {}, 'Продать весь урожай'), total);
     this.live(() => {
-      const sum = CROP_IDS.reduce((value, id) => value + count(id) * CROPS[id].sellPrice, 0);
+      const sum = Object.keys(PRODUCTS).reduce((value, id) => value + count(id) * sim.unitPrice(id), 0);
       setHtml(total, price(sum));
       sellAll.disabled = sum === 0;
     });
@@ -235,7 +236,7 @@ export class PlotPanel extends Panel {
 
   key() {
     const building = this.sim.state.buildings[this.plotId];
-    return [this.plotId, building?.type, building?.level, this.sim.state.stage].join();
+    return [this.plotId, building?.type, building?.level, this.sim.state.stage, this.sim.state.recipes.length].join();
   }
 
   render() {
@@ -276,9 +277,59 @@ export class PlotPanel extends Panel {
       ),
       h('p.effect', { html: `${icon('check')}<span>${info.levels[level - 1].text}</span>` }),
       type === 'dome' && this.#domeCare(),
+      ...(type === 'lab' ? this.#recipes() : []),
+      ...(type === 'kitchen' ? this.#cooking() : []),
       next
         ? h('article.card.option', {}, h('div.option-text', {}, h('h3', {}, `Уровень ${level + 1}`), h('p.effect', { html: `${icon('up')}<span>${next.text}</span>` })), this.buyButton('Улучшить', next.price, () => this.game.upgrade(this.plotId)))
         : h('p.tip', {}, 'Постройка улучшена полностью. Красота!'),
+    ];
+  }
+
+  /** Лаборатория: изучение рецептов за кредиты. */
+  #recipes() {
+    const { sim, game } = this;
+    return [
+      h('h3.section-title', {}, 'Рецепты'),
+      ...Object.keys(RECIPES).map((id) => {
+        const recipe = RECIPES[id];
+        const learned = sim.state.recipes.includes(id);
+        const names = recipe.ingredients.map((cropId) => PRODUCTS[cropId].name.toLowerCase()).join(' + ');
+        return h(
+          'article.card.option',
+          { 'data-learned': learned },
+          h('img.option-image', { src: this.ui.thumbs.crops[id], alt: '' }),
+          h('div.option-text', {}, h('h3', {}, recipe.name), h('p.card-note', {}, recipe.note), h('p.effect', { html: `${icon('up')}<span>${names}</span>` })),
+          learned ? h('span.tag', {}, 'Изучено') : this.buyButton('Изучить', recipe.cost, () => game.learnRecipe(id)),
+        );
+      }),
+    ];
+  }
+
+  /** Кухня: готовка блюд из склада. */
+  #cooking() {
+    const { sim, game } = this;
+    if (sim.state.recipes.length === 0) return [h('p.tip', {}, 'Рецепты изучаются в лаборатории.')];
+    return [
+      h('h3.section-title', {}, 'Готовка'),
+      ...sim.state.recipes.map((id) => {
+        const dish = DISHES[id];
+        const stock = h('span.card-note');
+        const once = h('button.button', { onclick: () => game.cook(id, 1) }, 'Приготовить');
+        const five = h('button.button', { onclick: () => game.cook(id, 5) }, 'Ещё 5');
+        this.live(() => {
+          const ready = sim.cookable(id);
+          setText(stock, `Можно приготовить: ${ready}. На складе: ${sim.state.store[id] ?? 0}`);
+          once.disabled = ready < 1;
+          five.disabled = ready < 5;
+        });
+        return h(
+          'article.card.option',
+          {},
+          h('img.option-image', { src: this.ui.thumbs.crops[id], alt: '' }),
+          h('div.option-text', {}, h('h3', {}, dish.name), stock, h('p.effect', { html: `${icon('up')}<span>Нужно по одной штуке: ${dish.ingredients.map((c) => PRODUCTS[c].name.toLowerCase()).join(', ')}</span>` })),
+          h('div.row-actions', {}, once, five),
+        );
+      }),
     ];
   }
 

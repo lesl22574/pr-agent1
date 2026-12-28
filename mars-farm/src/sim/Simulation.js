@@ -2,6 +2,7 @@ import { BALANCE } from '../config/balance.js';
 import { BUILDINGS } from '../config/buildings.js';
 import { CROPS } from '../config/crops.js';
 import { DECOR } from '../config/decor.js';
+import { DISHES, PRODUCTS, RECIPES } from '../config/dishes.js';
 import { MAP, plotById } from '../config/map.js';
 import { LIFE_MAX, STAGES, stageIndexFor } from '../config/stages.js';
 import { WEATHER } from '../config/weather.js';
@@ -136,6 +137,16 @@ export class Simulation {
     return CROPS[cropId].stage <= this.state.stage;
   }
 
+  /** Культура открыта по стадии, блюдо — когда изучен рецепт и есть кухня. */
+  isProductOpen(id) {
+    if (DISHES[id]) return this.state.recipes.includes(id) && this.#hasBuilding('kitchen');
+    return this.isCropOpen(id);
+  }
+
+  #hasBuilding(type) {
+    return Object.values(this.state.buildings).some((building) => building.type === type);
+  }
+
   isBuildingOpen(type) {
     return BUILDINGS[type].stage <= this.state.stage;
   }
@@ -237,13 +248,58 @@ export class Simulation {
     return base * compost * bees * nitrogen;
   }
 
+  // ── Блюда ────────────────────────────────────────────────────────────
+
+  /** Рецепт изучается в лаборатории. */
+  learnRecipe(recipeId) {
+    const { state } = this;
+    const recipe = RECIPES[recipeId];
+    const action = 'recipe';
+    if (!recipe || state.recipes.includes(recipeId)) return { ok: false, action, reason: 'busy' };
+    if (!this.#hasBuilding('lab')) return { ok: false, action, reason: 'locked' };
+    if (state.credits < recipe.cost) return { ok: false, action, reason: 'credits' };
+
+    state.credits -= recipe.cost;
+    state.recipes.push(recipeId);
+    this.bus.emit('recipe', { recipeId });
+    return { ok: true, action };
+  }
+
+  /** Сколько раз можно приготовить блюдо: по самому дефицитному ингредиенту на складе. */
+  cookable(dishId) {
+    const { state } = this;
+    if (!state.recipes.includes(dishId) || !this.#hasBuilding('kitchen')) return 0;
+    return Math.min(...DISHES[dishId].ingredients.map((id) => state.store[id] ?? 0));
+  }
+
+  /** Готовит блюдо: по одной единице каждого ингредиента — в одно блюдо. */
+  cook(dishId, times = 1) {
+    const { state } = this;
+    const action = 'cook';
+    if (!DISHES[dishId]) return { ok: false, action, reason: 'locked' };
+    if (!state.recipes.includes(dishId) || !this.#hasBuilding('kitchen')) return { ok: false, action, reason: 'locked' };
+    const count = Math.min(times, this.cookable(dishId));
+    if (count <= 0) return { ok: false, action, reason: 'store' };
+
+    for (const id of DISHES[dishId].ingredients) state.store[id] -= count;
+    state.store[dishId] = (state.store[dishId] ?? 0) + count;
+    this.bus.emit('cook', { dishId, amount: count });
+    return { ok: true, action, amount: count };
+  }
+
+  /** Цена одной единицы на складе, с учётом надбавки кухни для блюд. */
+  unitPrice(id) {
+    const base = PRODUCTS[id].sellPrice;
+    return DISHES[id] ? Math.round(base * (1 + this.total('dishBonus'))) : base;
+  }
+
   // ── Торговля ─────────────────────────────────────────────────────────
 
   sell(cropId, amount = 1) {
     const { state } = this;
     const count = Math.min(amount, state.store[cropId] ?? 0);
     if (count <= 0) return { ok: false, reason: 'empty' };
-    const credits = Math.round(count * CROPS[cropId].sellPrice * (1 + this.total('sellBonus')));
+    const credits = Math.round(count * this.unitPrice(cropId) * (1 + this.total('sellBonus')));
     state.store[cropId] -= count;
     state.credits += credits;
     this.bus.emit('sell', { cropId, amount: count, credits });

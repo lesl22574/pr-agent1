@@ -1,6 +1,6 @@
 import { BALANCE } from '../config/balance.js';
 import { BUILDINGS } from '../config/buildings.js';
-import { CROPS } from '../config/crops.js';
+import { PRODUCTS, RECIPES } from '../config/dishes.js';
 import { DECOR } from '../config/decor.js';
 import { MAP, plotById } from '../config/map.js';
 import { stageIndexFor } from '../config/stages.js';
@@ -33,6 +33,7 @@ export function createState() {
     ordersCreated: 0,
     ordersDone: 0,
     decor: [],
+    recipes: [],
     quest: { index: 0, progress: 0 },
     weather: { type: 'clear', left: 140 },
     giftTimer: 0,
@@ -66,11 +67,12 @@ export function restoreState(raw) {
   }
   for (const [bedId, bed] of Object.entries(state.beds)) {
     if (!state.buildings[bedId.split(':')[0]]) delete state.beds[bedId];
-    else if (bed.crop && !CROPS[bed.crop]) Object.assign(bed, { crop: null, growth: 0 });
+    else if (bed.crop && !PRODUCTS[bed.crop]) Object.assign(bed, { crop: null, growth: 0 });
   }
-  state.store = Object.fromEntries(Object.entries(state.store).filter(([id]) => CROPS[id]));
+  state.store = Object.fromEntries(Object.entries(state.store).filter(([id]) => PRODUCTS[id]));
+  state.recipes = (state.recipes ?? []).filter((id) => RECIPES[id]);
   state.orders = state.orders.filter(
-    (order) => !order.items || Object.keys(order.items).every((id) => CROPS[id]),
+    (order) => !order.items || Object.keys(order.items).every((id) => PRODUCTS[id]),
   );
   if (!WEATHER[state.weather.type]) state.weather = { type: 'clear', left: 60 };
   state.decor = (state.decor ?? []).filter((id) => DECOR[id]).slice(0, MAP.decorSpots.length);

@@ -1,5 +1,5 @@
 import { BALANCE } from './config/balance.js';
-import { CROPS } from './config/crops.js';
+import { PRODUCTS } from './config/dishes.js';
 import { STAGES } from './config/stages.js';
 import { EventBus } from './core/events.js';
 import { clearGame, loadGame, loadSettings, saveGame, saveSettings } from './core/storage.js';
@@ -171,7 +171,7 @@ export class Game {
   }
 
   sellAll() {
-    for (const id of Object.keys(CROPS)) this.sim.sell(id, Infinity);
+    for (const id of Object.keys(PRODUCTS)) this.sim.sell(id, Infinity);
   }
 
   deliver(orderId) {
@@ -184,6 +184,14 @@ export class Game {
 
   buyDecor(decorId) {
     this.sim.buyDecor(decorId);
+  }
+
+  learnRecipe(recipeId) {
+    this.sim.learnRecipe(recipeId);
+  }
+
+  cook(dishId, times = 1) {
+    this.sim.cook(dishId, times);
   }
 
   upgrade(plotId) {
