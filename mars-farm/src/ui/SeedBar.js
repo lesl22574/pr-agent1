@@ -25,17 +25,24 @@ export class SeedBar {
       );
       return { id, el, crop, open: null };
     });
-    this.el = h('nav.seeds', { 'aria-label': 'Семена' }, h('div.seeds-row', {}, this.tiles.map((tile) => tile.el)));
+    // Лента прокручивается внутри себя; кнопки ‹ › появляются, когда культур больше, чем помещается
+    this.scroller = h('nav.seeds', { 'aria-label': 'Семена' }, h('div.seeds-row', {}, this.tiles.map((tile) => tile.el)));
+    this.prev = h('button.seeds-arrow.seeds-prev', { 'aria-label': 'Прокрутить семена влево', onclick: () => this.#page(-1) }, '‹');
+    this.next = h('button.seeds-arrow.seeds-next', { 'aria-label': 'Прокрутить семена вправо', onclick: () => this.#page(1) }, '›');
+    this.el = h('div.seeds-wrap', {}, this.prev, this.scroller, this.next);
+    this.scroller.addEventListener('scroll', () => this.#arrows(), { passive: true });
+    new ResizeObserver(() => this.#arrows()).observe(this.scroller);
     // Колесо мыши двигает ленту в сторону, если культур больше, чем помещается
-    this.el.addEventListener(
+    this.scroller.addEventListener(
       'wheel',
       (e) => {
-        if (this.el.scrollWidth <= this.el.clientWidth || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+        if (this.scroller.scrollWidth <= this.scroller.clientWidth || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
         e.preventDefault();
-        this.el.scrollLeft += e.deltaY;
+        this.scroller.scrollLeft += e.deltaY;
       },
       { passive: false },
     );
+    this.#arrows();
   }
 
   update() {
@@ -62,8 +69,19 @@ export class SeedBar {
     const tile = this.tiles.find((item) => item.id === id)?.el;
     if (!tile) return;
     // Прокручиваем только ленту, а не страницу: scrollIntoView сдвигал весь экран
-    const box = this.el.getBoundingClientRect();
+    const box = this.scroller.getBoundingClientRect();
     const rect = tile.getBoundingClientRect();
-    this.el.scrollBy({ left: rect.left + rect.width / 2 - (box.left + box.width / 2), behavior: 'smooth' });
+    this.scroller.scrollBy({ left: rect.left + rect.width / 2 - (box.left + box.width / 2), behavior: 'smooth' });
+  }
+
+  #page(direction) {
+    this.scroller.scrollBy({ left: direction * this.scroller.clientWidth * 0.8, behavior: 'smooth' });
+  }
+
+  /** Стрелка скрыта там, куда уже нельзя прокрутить. */
+  #arrows() {
+    const { scrollLeft, scrollWidth, clientWidth } = this.scroller;
+    this.prev.hidden = scrollLeft <= 2;
+    this.next.hidden = scrollLeft >= scrollWidth - clientWidth - 2;
   }
 }
