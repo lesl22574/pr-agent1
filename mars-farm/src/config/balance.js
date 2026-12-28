@@ -11,7 +11,7 @@ export const BALANCE = {
   maxOrderSlots: 5,
 
   /** На сколько секунд хватает одного полива. */
-  moistureSeconds: 42,
+  moistureSeconds: 30,
   waterPerBed: 1,
   /** Влажность грядки, если посадить без воды в баке. */
   dryStartMoisture: 0.3,
