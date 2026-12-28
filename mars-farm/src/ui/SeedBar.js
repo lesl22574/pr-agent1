@@ -26,6 +26,16 @@ export class SeedBar {
       return { id, el, crop, open: null };
     });
     this.el = h('nav.seeds', { 'aria-label': 'Семена' }, h('div.seeds-row', {}, this.tiles.map((tile) => tile.el)));
+    // Колесо мыши двигает ленту в сторону, если культур больше, чем помещается
+    this.el.addEventListener(
+      'wheel',
+      (e) => {
+        if (this.el.scrollWidth <= this.el.clientWidth || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+        e.preventDefault();
+        this.el.scrollLeft += e.deltaY;
+      },
+      { passive: false },
+    );
   }
 
   update() {
@@ -49,6 +59,11 @@ export class SeedBar {
 
   /** На телефоне полоса прокручивается: показываем выбранную культуру. */
   reveal(id) {
-    this.tiles.find((tile) => tile.id === id)?.el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    const tile = this.tiles.find((item) => item.id === id)?.el;
+    if (!tile) return;
+    // Прокручиваем только ленту, а не страницу: scrollIntoView сдвигал весь экран
+    const box = this.el.getBoundingClientRect();
+    const rect = tile.getBoundingClientRect();
+    this.el.scrollBy({ left: rect.left + rect.width / 2 - (box.left + box.width / 2), behavior: 'smooth' });
   }
 }

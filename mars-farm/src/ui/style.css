@@ -170,7 +170,9 @@ button.facet:active, .button:not(:disabled):active, .start:active { transform: t
 
 /* ── Семена ─────────────────────────────────────────────────────────────── */
 
-.seeds { grid-area: seeds; justify-self: center; max-width: 100%; }
+/* Лента семян прокручивается внутри себя: все культуры не помещаются на экране */
+.seeds { grid-area: seeds; justify-self: center; max-width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 12px 6px 8px; margin-bottom: -8px; }
+.seeds::-webkit-scrollbar { display: none; }
 .seeds-row {
   display: flex; gap: 4px; padding: 8px 10px 9px;
   border-radius: 14px; corner-shape: bevel;
