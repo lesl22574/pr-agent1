@@ -283,7 +283,9 @@ test('курятник и коровник строятся только на с
   assert.equal(sim.build('coop-1', 'cowPen').ok, false, 'коровник не ставится на площадку курятника');
   assert.equal(sim.build('coop-1', 'coop').ok, true);
   assert.equal(sim.build('pen-1', 'cowPen').ok, true);
-  assert.equal(sim.build('pad-3', 'sheepPen').ok, true, 'овчарня по-прежнему на обычной площадке');
+  assert.equal(sim.build('pad-3', 'sheepPen').ok, false, 'овчарня не ставится на обычную площадку');
+  assert.equal(sim.build('sheep-1', 'sheepPen').ok, true);
+  assert.equal(sim.build('sheep-2', 'sheepPen').ok, true);
 });
 
 test('яйца и молоко входят в рецепты блюд', () => {

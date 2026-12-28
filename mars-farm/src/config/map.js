@@ -38,6 +38,8 @@ export const MAP = {
     { id: 'pen-2', kind: 'pen', x: -26, z: 0 },
     { id: 'lab-1', kind: 'lab', x: 14, z: 24 },
     { id: 'kitchen-1', kind: 'kitchen', x: -14, z: 24 },
+    { id: 'sheep-1', kind: 'sheep', x: -2, z: 24 },
+    { id: 'sheep-2', kind: 'sheep', x: -2, z: -27 },
   ],
 
   /** Свободные места под декор: ставится по порядку покупки. */
