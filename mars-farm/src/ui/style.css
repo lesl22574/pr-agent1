@@ -276,6 +276,7 @@ button.facet:active, .button:not(:disabled):active, .start:active { transform: t
 
 .option { grid-template-columns: auto 1fr; align-items: center; gap: 8px 12px; }
 .option .button { grid-column: 1 / -1; }
+.option > .tag { grid-column: 1 / -1; justify-self: start; white-space: normal; }
 .option-text { display: grid; gap: 3px; }
 .option-text:first-child { grid-column: 1 / -1; }
 .option-image { width: 86px; height: 86px; margin: -6px 0 -6px -6px; }
