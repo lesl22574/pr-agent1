@@ -270,6 +270,7 @@ export class Simulation {
     const action = 'recipe';
     if (!recipe || state.recipes.includes(recipeId)) return { ok: false, action, reason: 'busy' };
     if (!this.#hasBuilding('lab')) return { ok: false, action, reason: 'locked' };
+    if (recipe.stage > state.stage) return { ok: false, action, reason: 'locked' };
     if (state.credits < recipe.cost) return { ok: false, action, reason: 'credits' };
 
     state.credits -= recipe.cost;

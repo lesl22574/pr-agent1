@@ -201,7 +201,7 @@ export const BUILDINGS = {
     name: 'Кухня',
     note: 'Готовит блюда из урожая: ингредиенты со склада, блюдо продаётся дороже.',
     plot: 'module',
-    stage: 6,
+    stage: 4,
     levels: [
       { price: 380, text: 'Блюда дороже на 10%', effects: { dishBonus: 0.1, power: 0.2 } },
       { price: 760, text: 'Блюда дороже на 20%', effects: { dishBonus: 0.2, power: 0.24 } },

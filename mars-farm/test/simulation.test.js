@@ -225,9 +225,16 @@ test('соседи присылают кредиты, когда на семен
 test('блюда: рецепт изучается в лаборатории, готовится на кухне и продаётся', () => {
   const sim = newSim({ credits: 2000, stage: 4, life: STAGES[4].life });
   const { state } = sim;
-  assert.equal(sim.learnRecipe('bread').reason, 'locked'); // без лаборатории не учится
+  assert.equal(sim.learnRecipe('saladMix').reason, 'locked'); // без лаборатории не учится
+  assert.equal(sim.isBuildingOpen('kitchen'), true, 'кухня открывается на этапе 4');
 
   state.buildings['pad-1'] = { type: 'lab', level: 1 };
+  assert.equal(sim.learnRecipe('bread').reason, 'locked'); // хлеб открывается на этапе 5
+  assert.equal(sim.learnRecipe('saladMix').ok, true);
+  state.credits = 2000;
+  state.recipes.length = 0;
+  state.stage = 5;
+  state.life = STAGES[5].life;
   assert.equal(sim.learnRecipe('bread').ok, true);
   assert.equal(state.credits, 2000 - 600);
   assert.equal(sim.isProductOpen('bread'), false); // кухни ещё нет

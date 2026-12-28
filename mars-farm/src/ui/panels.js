@@ -300,7 +300,11 @@ export class PlotPanel extends Panel {
           { 'data-learned': learned },
           h('img.option-image', { src: this.ui.thumbs.crops[id], alt: '' }),
           h('div.option-text', {}, h('h3', {}, recipe.name), h('p.card-note', {}, recipe.note), h('p.effect', { html: `${icon('up')}<span>${names}</span>` })),
-          learned ? h('span.tag', {}, 'Изучено') : this.buyButton('Изучить', recipe.cost, () => game.learnRecipe(id)),
+          learned
+            ? h('span.tag', {}, 'Изучено')
+            : recipe.stage > sim.state.stage
+              ? h('span.tag', {}, `Откроется на этапе «${STAGES[recipe.stage].name}»`)
+              : this.buyButton('Изучить', recipe.cost, () => game.learnRecipe(id)),
         );
       }),
     ];
