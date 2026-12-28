@@ -1,4 +1,5 @@
 import { BALANCE } from '../config/balance.js';
+import { PRODUCT_OF_BUILDING } from '../config/animals.js';
 import { CROPS } from '../config/crops.js';
 import { WEATHER } from '../config/weather.js';
 import { clamp } from '../core/math.js';
@@ -114,10 +115,15 @@ function giftSystem(sim, dt) {
   sim.bus.emit('gift', { credits: BALANCE.gift.credits });
 }
 
-/** Курятник и загон приносят кредиты каждую минуту. */
-function incomeSystem(sim, dt) {
-  const perMinute = sim.total('income');
-  if (perMinute > 0) sim.state.credits += (perMinute * dt) / 60;
+/** Курятник, коровник и овчарня производят товар каждую минуту: яйца, молоко, шерсть. */
+function productionSystem(sim, dt) {
+  for (const plotId of Object.keys(sim.state.buildings)) {
+    const { type } = sim.state.buildings[plotId];
+    const id = PRODUCT_OF_BUILDING[type];
+    if (!id) continue;
+    const rate = sim.effectsOf(plotId).output ?? 0;
+    if (rate > 0) sim.produce(id, (rate * dt) / 60);
+  }
 }
 
 export const SYSTEMS = [
@@ -129,5 +135,5 @@ export const SYSTEMS = [
   droneSystem,
   orderSystem,
   giftSystem,
-  incomeSystem,
+  productionSystem,
 ];

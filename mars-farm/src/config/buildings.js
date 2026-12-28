@@ -15,7 +15,7 @@
  *   orderSlots, rewardBonus   дополнительные заказы и надбавка к награде
  *   beds, growth, autoWater   грядки, ускорение роста и автополив (для куполов)
  *   wind        выработка энергии ночью, в секунду
- *   income      кредиты в минуту (курятник, загон)
+ *   output      товаров в минуту (курятник, коровник, овчарня), см. config/animals.js
  *   pollinate   ускорение роста опыляемых культур
  *   compost     ускорение роста всех грядок
  *   sellBonus   надбавка к продажам
@@ -132,13 +132,13 @@ export const BUILDINGS = {
   },
   coop: {
     name: 'Курятник',
-    note: 'Куры несут яйца, а яйца приносят кредиты.',
+    note: 'Куры несут яйца. Яйца можно продать или отдать в заказ.',
     plot: 'module',
     stage: 3,
     levels: [
-      { price: 150, text: '4 кредита в минуту', effects: { income: 4, power: 0.04 } },
-      { price: 300, text: '8 кредитов в минуту', effects: { income: 8, power: 0.05 } },
-      { price: 550, text: '14 кредитов в минуту', effects: { income: 14, power: 0.06 } },
+      { price: 150, text: '2 яйца в минуту', effects: { output: 2, power: 0.04 } },
+      { price: 300, text: '4 яйца в минуту', effects: { output: 4, power: 0.05 } },
+      { price: 550, text: '7 яиц в минуту', effects: { output: 7, power: 0.06 } },
     ],
   },
   beehive: {
@@ -169,20 +169,20 @@ export const BUILDINGS = {
     plot: 'module',
     stage: 5,
     levels: [
-      { price: 220, text: 'Молоко: 6 кредитов в минуту', effects: { income: 6, power: 0.04 } },
-      { price: 440, text: 'Молоко: 12 кредитов в минуту', effects: { income: 12, power: 0.05 } },
-      { price: 800, text: 'Молоко: 20 кредитов в минуту', effects: { income: 20, power: 0.06 } },
+      { price: 220, text: 'Молоко: 6 в минуту', effects: { output: 6, power: 0.04 } },
+      { price: 440, text: 'Молоко: 12 в минуту', effects: { output: 12, power: 0.05 } },
+      { price: 800, text: 'Молоко: 20 в минуту', effects: { output: 20, power: 0.06 } },
     ],
   },
   sheepPen: {
     name: 'Овчарня',
-    note: 'Овцы дают шерсть. Нужна вторая площадка, чтобы держать и тех, и других.',
+    note: 'Овцы дают шерсть.',
     plot: 'module',
     stage: 5,
     levels: [
-      { price: 200, text: 'Шерсть: 5 кредитов в минуту', effects: { income: 5, power: 0.04 } },
-      { price: 400, text: 'Шерсть: 10 кредитов в минуту', effects: { income: 10, power: 0.05 } },
-      { price: 750, text: 'Шерсть: 18 кредитов в минуту', effects: { income: 18, power: 0.06 } },
+      { price: 200, text: 'Шерсть: 5 в минуту', effects: { output: 5, power: 0.04 } },
+      { price: 400, text: 'Шерсть: 10 в минуту', effects: { output: 10, power: 0.05 } },
+      { price: 750, text: 'Шерсть: 18 в минуту', effects: { output: 18, power: 0.06 } },
     ],
   },
   greenhouse: {

@@ -34,6 +34,7 @@ export function createState() {
     ordersDone: 0,
     decor: [],
     recipes: [],
+    produced: {},
     quest: { index: 0, progress: 0 },
     weather: { type: 'clear', left: 140 },
     giftTimer: 0,
@@ -71,6 +72,7 @@ export function restoreState(raw) {
   }
   state.store = Object.fromEntries(Object.entries(state.store).filter(([id]) => PRODUCTS[id]));
   state.recipes = (state.recipes ?? []).filter((id) => RECIPES[id]);
+  state.produced ??= {};
   state.orders = state.orders.filter(
     (order) => !order.items || Object.keys(order.items).every((id) => PRODUCTS[id]),
   );

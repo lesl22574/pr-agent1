@@ -4,6 +4,8 @@ import { CROP_IDS } from '../config/crops.js';
 import { BUILDING_MODELS } from '../models/buildings.js';
 import { createDecorModel } from '../models/decor.js';
 import { createDishModel } from '../models/dishes.js';
+import { createAnimalModel } from '../models/animals.js';
+import { ANIMAL_IDS } from '../config/animals.js';
 import { DISH_IDS } from '../config/dishes.js';
 import { DECOR_IDS } from '../config/decor.js';
 import { fruitGeometry } from '../models/crops.js';
@@ -83,5 +85,14 @@ export function renderThumbnails() {
 
   renderer.dispose();
   renderer.forceContextLoss();
-  return { crops: { ...crops, ...dishes }, buildings, decor };
+  const animals = Object.fromEntries(
+    ANIMAL_IDS.map((id) => {
+      const group = createAnimalModel(id);
+      const image = shoot(group, { height: 0.5, turn: 0.25, zoom: 0.9 });
+      group.traverse((child) => child.geometry?.dispose());
+      return [id, image];
+    }),
+  );
+
+  return { crops: { ...crops, ...dishes, ...animals }, buildings, decor };
 }

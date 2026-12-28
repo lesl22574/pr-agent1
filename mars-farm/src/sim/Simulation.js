@@ -1,6 +1,7 @@
 import { BALANCE } from '../config/balance.js';
 import { BUILDINGS } from '../config/buildings.js';
 import { CROPS } from '../config/crops.js';
+import { ANIMAL_IDS, ANIMAL_PRODUCTS } from '../config/animals.js';
 import { DECOR } from '../config/decor.js';
 import { DISHES, PRODUCTS, RECIPES } from '../config/dishes.js';
 import { MAP, plotById } from '../config/map.js';
@@ -140,7 +141,19 @@ export class Simulation {
   /** Культура открыта по стадии, блюдо — когда изучен рецепт и есть кухня. */
   isProductOpen(id) {
     if (DISHES[id]) return this.state.recipes.includes(id) && this.#hasBuilding('kitchen');
+    if (ANIMAL_PRODUCTS[id]) return this.#hasBuilding(ANIMAL_PRODUCTS[id].producer);
     return this.isCropOpen(id);
+  }
+
+  /** Животные производят товар: дробная часть копится до целой штуки. */
+  produce(id, amount) {
+    const { state } = this;
+    state.produced[id] = (state.produced[id] ?? 0) + amount;
+    const whole = Math.floor(state.produced[id]);
+    if (whole > 0) {
+      state.produced[id] -= whole;
+      state.store[id] = (state.store[id] ?? 0) + whole;
+    }
   }
 
   #hasBuilding(type) {

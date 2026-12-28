@@ -1,3 +1,4 @@
+import { ANIMAL_PRODUCTS } from '../src/config/animals.js';
 import { DISHES, PRODUCTS } from '../src/config/dishes.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -255,4 +256,19 @@ test('блюдо дороже суммы ингредиентов, а кухня
   assert.ok(Math.abs(sum - DISHES.soup.ingredients.reduce((total, id) => total + CROPS[id].sellPrice, 0)) < 1);
   sim.state.buildings['pad-2'] = { type: 'kitchen', level: 3 };
   assert.equal(sim.unitPrice('soup'), Math.round(PRODUCTS.soup.sellPrice * 1.3));
+});
+
+test('животные: курятник производит яйца на склад, их можно продать', () => {
+  const sim = newSim({ credits: 0, stage: 5, life: STAGES[5].life });
+  sim.state.buildings['pad-9'] = { type: 'coop', level: 1 };
+  assert.equal(sim.effectsOf('pad-9').output, 2);
+  assert.equal(sim.isProductOpen('eggs'), true);
+
+  sim.produce('eggs', 2.5); // дробная часть копится, целые штуки уходят на склад
+  assert.equal(sim.state.store.eggs, 2);
+  assert.equal(sim.state.produced.eggs, 0.5);
+
+  const sold = sim.sell('eggs', 99);
+  assert.equal(sold.ok, true);
+  assert.equal(sold.credits, Math.round(2 * ANIMAL_PRODUCTS.eggs.sellPrice * (1 + sim.total('sellBonus'))));
 });

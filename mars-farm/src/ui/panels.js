@@ -1,6 +1,7 @@
 import { BUILDINGS, BUILDING_IDS } from '../config/buildings.js';
 import { DECOR, DECOR_IDS } from '../config/decor.js';
 import { CROPS, CROP_IDS } from '../config/crops.js';
+import { ANIMAL_IDS } from '../config/animals.js';
 import { DISH_IDS, DISHES, PRODUCTS, RECIPES } from '../config/dishes.js';
 import { plotById } from '../config/map.js';
 import { STAGES } from '../config/stages.js';
@@ -185,13 +186,13 @@ export class StorePanel extends Panel {
   }
 
   key() {
-    return [...CROP_IDS, ...DISH_IDS].filter((id) => this.sim.isProductOpen(id) || this.sim.state.store[id]).join() + `|${this.sim.state.recipes.length}`;
+    return [...CROP_IDS, ...DISH_IDS, ...ANIMAL_IDS].filter((id) => this.sim.isProductOpen(id) || this.sim.state.store[id]).join() + `|${this.sim.state.recipes.length}`;
   }
 
   render() {
     const { sim, game } = this;
     const count = (id) => sim.state.store[id] ?? 0;
-    const rows = [...CROP_IDS, ...DISH_IDS].filter((id) => sim.isProductOpen(id) || count(id)).map((id) => {
+    const rows = [...CROP_IDS, ...DISH_IDS, ...ANIMAL_IDS].filter((id) => sim.isProductOpen(id) || count(id)).map((id) => {
       const crop = PRODUCTS[id];
       const amount = h('b.row-count');
       const note = h('span.row-note');

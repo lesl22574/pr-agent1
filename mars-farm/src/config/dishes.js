@@ -1,3 +1,4 @@
+import { ANIMAL_PRODUCTS } from './animals.js';
 import { CROPS } from './crops.js';
 
 /**
@@ -42,4 +43,4 @@ export const DISHES = Object.fromEntries(
 for (const id of DISH_IDS) {
   if (CROPS[id]) throw new Error(`Блюдо «${id}» совпадает с культурой: переименуйте рецепт`);
 }
-export const PRODUCTS = { ...CROPS, ...DISHES };
+export const PRODUCTS = { ...CROPS, ...DISHES, ...ANIMAL_PRODUCTS };
