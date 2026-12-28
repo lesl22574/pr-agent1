@@ -15,6 +15,14 @@ export const RECIPES = {
   omelet: { name: 'Омлет', note: 'Яйца с томатом: быстро и сытно.', ingredients: ['eggs', 'tomato'], cost: 450, color: '#ffd27a', stage: 5 },
   frittata: { name: 'Яичница с картофелем', note: 'Яйца и картофель на сковороде: сытно и просто.', ingredients: ['eggs', 'potato'], cost: 400, color: '#ffe08a', stage: 4 },
   milkshake: { name: 'Молочный коктейль', note: 'Молоко с клубникой, как на Земле.', ingredients: ['milk', 'strawberry'], cost: 650, color: '#ffb3c6', stage: 5 },
+  borscht: { name: 'Борщ', note: 'Свёкла, капуста и картофель: густо и по-домашнему.', ingredients: ['beet', 'cabbage', 'potato'], cost: 800, color: '#b33a5c', stage: 5 },
+  cucumberSalad: { name: 'Огуречный салат', note: 'Огурец с томатом и свежей зеленью.', ingredients: ['cucumber', 'tomato'], cost: 500, color: '#9fe07a', stage: 5 },
+  peaSoup: { name: 'Гороховый суп', note: 'Горох, лук и морковь: сытно на холодной планете.', ingredients: ['pea', 'onion', 'carrot'], cost: 650, color: '#c8d96a', stage: 5 },
+  pizza: { name: 'Пицца', note: 'Лепёшка с томатом и луком, запечённая в печи кухни.', ingredients: ['wheat', 'tomato', 'onion'], cost: 900, color: '#f5a24a', stage: 5 },
+  cornPorridge: { name: 'Кукурузная каша', note: 'Кукуруза с картофелем, тёплая и простая.', ingredients: ['corn', 'potato'], cost: 700, color: '#ffd96b', stage: 5 },
+  spirulinaBar: { name: 'Энергетический батончик', note: 'Спирулина с семечками подсолнуха, перекус на смену.', ingredients: ['spirulina', 'sunflower'], cost: 1100, color: '#4fc9b8', stage: 5 },
+  pumpkinPie: { name: 'Тыквенный пирог', note: 'Тыква с пшеницей, для праздничного стола.', ingredients: ['pumpkin', 'wheat'], cost: 1400, color: '#ff9a3c', stage: 6 },
+  smoothie: { name: 'Яблочный смузи', note: 'Шпинат с яблоком: зелёный и освежающий.', ingredients: ['spinach', 'apple'], cost: 1300, color: '#7fd65a', stage: 6 },
 };
 
 /** Цена блюда до надбавки кухни: сумма ингредиентов ×1,3. */
