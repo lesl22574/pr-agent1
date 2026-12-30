@@ -213,7 +213,7 @@ export function createPlotLabel(text) {
   texture.colorSpace = THREE.SRGBColorSpace;
   const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(2.2, 0.55, 1);
+  sprite.scale.set(2.6, 0.65, 1);
   sprite.position.y = 1.75;
   return sprite;
 }

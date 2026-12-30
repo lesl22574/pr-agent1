@@ -44,10 +44,12 @@ export class Buildings {
   refreshMarkers() {
     for (const plot of MAP.plots) {
       const marker = this.markers[plot.id];
+      const free = !this.views[plot.id];
+      // Разметка свободных мест — как раньше: купола только когда открыт купол, остальные всегда
+      marker.group.visible = free && (plot.kind !== 'dome' || this.sim.isBuildingOpen('dome'));
+      // Подпись постоянно висит над особой площадкой, где постройку уже можно поставить
       const type = specialBuildingOf(plot);
-      const open = type ? this.sim.isBuildingOpen(type) : plot.kind !== 'dome' || this.sim.isBuildingOpen('dome');
-      marker.group.visible = !this.views[plot.id] && open;
-      if (marker.label) marker.label.visible = marker.group.visible;
+      if (marker.label) marker.label.visible = free && Boolean(type) && this.sim.isBuildingOpen(type);
     }
   }
 
