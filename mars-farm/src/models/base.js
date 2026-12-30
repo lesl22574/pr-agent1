@@ -194,6 +194,30 @@ export function createPlotMarker(kind) {
   return { group, sign };
 }
 
+/** Подпись над свободной площадкой: название постройки, которая на ней появится. */
+export function createPlotLabel(text) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff6e6';
+  ctx.beginPath();
+  ctx.roundRect(4, 8, 248, 48, 16);
+  ctx.fill();
+  ctx.fillStyle = '#5a3a2a';
+  ctx.font = '600 28px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 128, 33);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+  const sprite = new THREE.Sprite(material);
+  sprite.scale.set(2.2, 0.55, 1);
+  sprite.position.y = 1.75;
+  return sprite;
+}
+
 function stake(k, x, z) {
   k.cyl(0.035, 0.05, 0.55, 5, C.white, { x, z });
   k.ico(0.07, 0, C.orange, { x, z, y: 0.58 });

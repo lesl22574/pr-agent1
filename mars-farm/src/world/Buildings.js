@@ -1,12 +1,19 @@
 import * as THREE from 'three';
 import { Drone } from '../actors/Drone.js';
+import { BUILDINGS, BUILDING_IDS } from '../config/buildings.js';
 import { doorAngle, MAP, plotById } from '../config/map.js';
 import { clamp, damp, ease, smoothstep } from '../core/math.js';
-import { createPlotMarker } from '../models/base.js';
+import { createPlotLabel, createPlotMarker } from '../models/base.js';
 import { BUILDING_MODELS } from '../models/buildings.js';
 import { createDome } from '../models/dome.js';
 
 const releaseGeometry = (group) => group.traverse((child) => child.geometry?.dispose());
+
+/** Постройка, которая строится только на площадке этого типа (курятник, лаборатория и т. п.). */
+function specialBuildingOf(plot) {
+  if (plot.kind === 'dome' || plot.kind === 'module') return null;
+  return BUILDING_IDS.find((id) => BUILDINGS[id].plot === plot.kind) ?? null;
+}
 
 /** Модели построек на своих площадках и разметка свободных мест. */
 export class Buildings {
@@ -20,6 +27,12 @@ export class Buildings {
     for (const plot of MAP.plots) {
       const marker = createPlotMarker(plot.kind);
       marker.group.position.set(plot.x, 0, plot.z);
+      const type = specialBuildingOf(plot);
+      if (type) {
+        // Особая площадка: подпись с названием постройки, видна только когда её можно построить
+        marker.label = createPlotLabel(BUILDINGS[type].name);
+        marker.group.add(marker.label);
+      }
       this.markers[plot.id] = marker;
       this.group.add(marker.group);
     }
@@ -30,7 +43,11 @@ export class Buildings {
   /** Свободная площадка видна, если на ней уже можно что-то построить. */
   refreshMarkers() {
     for (const plot of MAP.plots) {
-      this.markers[plot.id].group.visible = !this.views[plot.id] && (plot.kind !== 'dome' || this.sim.isBuildingOpen('dome'));
+      const marker = this.markers[plot.id];
+      const type = specialBuildingOf(plot);
+      const open = type ? this.sim.isBuildingOpen(type) : plot.kind !== 'dome' || this.sim.isBuildingOpen('dome');
+      marker.group.visible = !this.views[plot.id] && open;
+      if (marker.label) marker.label.visible = marker.group.visible;
     }
   }
 
