@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { C } from './palette.js';
 import { Kit } from './kit.js';
+import { uniforms } from './materials.js';
 
 /**
  * Модели малых построек. Каждая функция получает уровень и возвращает
@@ -151,6 +152,102 @@ function grassTufts(k, cx, cz, w, d, y, count) {
     for (let j = 0; j < 3; j++) {
       k.cone(0.045, 0.16, 4, j ? C.leaf : C.leafLight, { x, y, z, rz: k.rng.range(-0.25, 0.25), rx: k.rng.range(-0.25, 0.25) });
     }
+  }
+}
+
+// ── Прозрачный купол для загонов ───────────────────────────────────────
+
+const DOME_R = 2.05;
+const DOME_BASE = 0.24;
+const DOME_H = 2.42; // высота купола с учётом растяжения сферы по вертикали
+
+let glassFront;
+let glassBack;
+
+/** Стекло купола: почти прозрачное прямо к зрителю и ярче у краёв, как у главного купола теплицы. */
+function domeGlassMaterial(backSide) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: backSide ? THREE.BackSide : THREE.FrontSide,
+    uniforms: {
+      uNight: uniforms.uNight,
+      uSkyTop: uniforms.uSkyTop,
+      uSkyLow: uniforms.uSkyLow,
+      uInside: { value: backSide ? 0.55 : 1 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vNormalW;
+      varying vec3 vWorld;
+      void main() {
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vWorld = world.xyz;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uSkyTop, uSkyLow;
+      uniform float uNight, uInside;
+      varying vec3 vNormalW;
+      varying vec3 vWorld;
+      void main() {
+        vec3 normal = normalize(vNormalW);
+        vec3 eye = normalize(cameraPosition - vWorld);
+        float facing = abs(dot(normal, eye));
+        float rim = pow(1.0 - facing, 2.2);
+        vec3 bounce = reflect(-eye, normal);
+        vec3 sky = mix(uSkyLow, uSkyTop, smoothstep(0.0, 0.9, bounce.y));
+        vec3 tint = vec3(0.62, 0.9, 0.95);
+        vec3 color = mix(tint * (0.55 + 0.45 * (1.0 - uNight)), sky, rim * 0.55);
+        color += vec3(1.0, 0.75, 0.45) * uNight * 0.1;
+        float alpha = (0.1 + rim * 0.4) * uInside;
+        gl_FragColor = vec4(color, min(0.62, alpha));
+      }`,
+  });
+}
+
+/** Каркас купола в общий Kit: круглый подиум, кольца, меридианы, входной люк и маячок на макушке. */
+function domeStruts(k) {
+  k.cyl(2.18, 2.3, 0.55, 18, C.sand, { y: -0.3, vary: 0.02 });
+  k.torus(DOME_R, 0.055, 7, 30, C.orange, { y: DOME_BASE + 0.06, rx: Math.PI / 2 });
+  for (const u of [0.28, 0.52, 0.74, 0.92]) {
+    k.torus(DOME_R * Math.sqrt(1 - u * u), 0.028, 6, 30, C.white, { y: DOME_BASE + DOME_H * u, rx: Math.PI / 2, vary: 0.02 });
+  }
+  for (let m = 0; m < 6; m++) {
+    const a = (m / 6) * Math.PI * 2;
+    const dx = Math.cos(a);
+    const dz = Math.sin(a);
+    let prev = null;
+    for (let i = 0; i <= 8; i++) {
+      const t = (i / 8) * Math.PI * 0.5;
+      const pt = [dx * DOME_R * Math.cos(t), DOME_BASE + DOME_H * Math.sin(t), dz * DOME_R * Math.cos(t)];
+      if (prev) k.beam(prev, pt, 0.026, C.white, { sides: 5 });
+      prev = pt;
+    }
+  }
+  // Входной люк в передней части купола стоит на подиуме и чуть наклонён по сфере.
+  k.at({ y: 0.32, z: 1.98, rx: -0.38 }, () => {
+    k.box(0.9, 0.14, 0.3, C.sand, { y: -0.12, z: 0.02 });
+    k.bevel(0.86, 1.28, 0.16, 0.04, C.cream, { vary: 0.02 });
+    k.box(0.64, 1.05, 0.06, C.tealDark, { y: 0.12, z: 0.1 });
+    porthole(k, 0, 0.78, 0.12, 0.13);
+    k.ico(0.045, 1, C.steel, { x: 0.22, y: 0.5, z: 0.16 });
+  });
+  k.cyl(0.09, 0.12, 0.14, 8, C.orange, { y: DOME_BASE + DOME_H - 0.06 });
+  k.ico(0.09, 1, C.red, { y: DOME_BASE + DOME_H + 0.12, glow: 1.2, night: 1.6 });
+}
+
+/** Две стороны стеклянной сферы: дальняя рисуется раньше и бледнее, как в куполе теплицы. */
+function domeGlass(group) {
+  if (!glassFront) glassFront = domeGlassMaterial(false);
+  if (!glassBack) glassBack = domeGlassMaterial(true);
+  const geometry = new THREE.SphereGeometry(DOME_R, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+  for (const [material, renderOrder] of [[glassBack, 1], [glassFront, 6]]) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.scale.set(1, DOME_H / DOME_R, 1);
+    mesh.position.y = DOME_BASE;
+    mesh.renderOrder = renderOrder;
+    group.add(mesh);
   }
 }
 
@@ -747,7 +844,8 @@ export const BUILDING_MODELS = {
     crate(k, -1.12, 0.3, 1.08, C.sand, 0.35, '#f7e3bc', level + 2);
     k.ico(0.24, 1, '#e9dcc8', { x: 1.14, y: 0.5, z: -0.55, sy: 0.85, vary: 0.04 });
     k.cone(0.09, 0.14, 6, C.sand, { x: 1.14, y: 0.68, z: -0.55 });
-    lampPost(k, -1.3, 1.3);
+    // Лампочки у люка домика светят курам в выгул по вечерам.
+    for (const x of [-0.85, -0.15]) k.ico(0.07, 1, C.lamp, { x, y: 1.45, z: 0.3, glow: 0.3, night: 2.4 });
 
     // Куры: их число растёт с уровнем, а та, что у пандуса, всё время клюёт корм.
     const henSpots = [[0.35, 0.72, 2.4], [0.8, 0.62, -0.7], [-0.95, 0.62, 0.9]];
@@ -758,7 +856,10 @@ export const BUILDING_MODELS = {
         k.at({ x: 0.2, y: 0.38 }, () => drawHenHead(k));
       });
     }
+    // Весь загон накрыт прозрачным куполом на круглом подиуме.
+    domeStruts(k);
     group.add(k.mesh());
+    domeGlass(group);
 
     const henGroup = new THREE.Group();
     henGroup.position.set(-0.02, 0.3, 1.26);
@@ -789,51 +890,54 @@ export const BUILDING_MODELS = {
     const k = new Kit(131);
     foundation(k);
 
-    // Коровник: белый модуль с красным сводом, широкие ворота с крестами и вентилятор над ними.
-    k.box(2.28, 0.18, 1.58, C.sand, { x: -0.15, y: 0.3, z: -0.55, vary: 0.02 });
-    k.bevel(2.2, 1.35, 1.5, 0.07, C.cream, { x: -0.15, y: 0.42, z: -0.55, vary: 0.03 });
-    k.at({ x: -1.275, y: 1.68, z: -0.55, rz: -Math.PI / 2 }, () => k.cyl(0.8, 0.8, 2.25, 11, C.rust, { vary: 0.03 }));
+    // Коровник: компактный белый модуль с красным сводом под куполом, ворота с крестами и вентилятор рядом.
+    k.box(2.08, 0.18, 1.43, C.sand, { x: -0.15, y: 0.3, z: -0.55, vary: 0.02 });
+    k.bevel(2.0, 1.15, 1.35, 0.07, C.cream, { x: -0.15, y: 0.42, z: -0.55, vary: 0.03 });
+    k.at({ x: -1.1, y: 1.5, z: -0.55, rz: -Math.PI / 2 }, () => k.cyl(0.58, 0.58, 1.9, 11, C.rust, { vary: 0.03 }));
     for (const side of [-1, 1]) {
-      k.at({ x: side < 0 ? -1.33 : 0.98, y: 1.68, z: -0.55, rz: -Math.PI / 2 }, () => k.cyl(0.5, 0.5, 0.05, 9, C.cream, { vary: 0.03 }));
+      k.at({ x: side < 0 ? -1.16 : 0.81, y: 1.5, z: -0.55, rz: -Math.PI / 2 }, () => k.cyl(0.42, 0.42, 0.05, 9, C.cream, { vary: 0.03 }));
     }
-    for (const z of [0.21, -1.31]) k.box(2.3, 0.09, 0.09, C.steel, { x: -0.15, y: 1.72, z });
-    porthole(k, 1.02, 1.68, -0.55, 0.19, Math.PI / 2);
-    porthole(k, -1.34, 1.68, -0.55, 0.15, -Math.PI / 2);
+    for (const z of [0.14, -1.24]) k.box(2.04, 0.09, 0.09, C.steel, { x: -0.15, y: 1.52, z });
+    porthole(k, 0.87, 1.5, -0.55, 0.17, Math.PI / 2);
+    porthole(k, -1.17, 1.5, -0.55, 0.14, -Math.PI / 2);
 
     // Ворота: две створки, кресты, подвесная направляющая и лампа над входом.
-    k.box(1.24, 1.28, 0.07, C.cream, { x: -0.35, y: 0.48, z: 0.2 });
-    for (const x of [-0.64, -0.06]) {
-      k.box(0.56, 1.2, 0.05, C.tealDark, { x, y: 0.48, z: 0.25 });
-      for (const rz of [-0.44, 0.44]) {
-        k.at({ x, y: 1.08, z: 0.3, rz }, () => k.box(0.07, 1.32, 0.03, C.cream, { y: -0.66 }));
+    k.box(1.0, 0.98, 0.07, C.cream, { x: -0.35, y: 0.48, z: 0.13 });
+    for (const x of [-0.59, -0.11]) {
+      k.box(0.46, 0.92, 0.05, C.tealDark, { x, y: 0.48, z: 0.18 });
+      for (const rz of [-0.46, 0.46]) {
+        k.at({ x, y: 0.94, z: 0.23, rz }, () => k.box(0.07, 1.03, 0.03, C.cream, { y: -0.515 }));
       }
     }
-    k.box(1.16, 0.08, 0.03, C.cream, { x: -0.35, y: 1.02, z: 0.31 });
-    k.box(1.7, 0.07, 0.06, C.steel, { x: -0.35, y: 1.82, z: 0.28 });
-    for (const x of [-0.7, 0.0]) k.box(0.06, 0.24, 0.05, C.steel, { x, y: 1.64, z: 0.28 });
-    k.cyl(0.015, 0.015, 0.14, 4, C.steel, { x: -0.35, y: 1.8, z: 0.32 });
-    k.ico(0.09, 1, C.lamp, { x: -0.35, y: 1.74, z: 0.32, glow: 0.3, night: 2.4 });
-    porthole(k, -1.05, 1.42, 0.21, 0.18);
+    k.box(0.92, 0.08, 0.03, C.cream, { x: -0.35, y: 0.9, z: 0.24 });
+    k.box(1.5, 0.07, 0.06, C.steel, { x: -0.35, y: 1.52, z: 0.24 });
+    for (const x of [-0.62, -0.08]) k.box(0.06, 0.18, 0.05, C.steel, { x, y: 1.38, z: 0.24 });
+    k.cyl(0.015, 0.015, 0.16, 4, C.steel, { x: -0.35, y: 1.4, z: 0.26 });
+    k.ico(0.08, 1, C.lamp, { x: -0.35, y: 1.36, z: 0.26, glow: 0.3, night: 2.4 });
+    // Маленькое окошко слева от ворот.
+    k.box(0.36, 0.38, 0.04, C.cream, { x: -1.0, y: 1.02, z: 0.12 });
+    k.box(0.28, 0.3, 0.06, '#ffcf8a', { x: -1.0, y: 1.06, z: 0.13, night: 1.8, gloss: 0.6 });
 
     // Вентилятор на передней стене: кольцо, тёмный круг и вращающиеся лопасти.
-    k.torus(0.3, 0.06, 7, 14, C.steel, { x: 0.48, y: 1.42, z: 0.22 });
-    k.at({ x: 0.48, y: 1.42, z: 0.16, rx: Math.PI / 2 }, () => k.cyl(0.29, 0.29, 0.08, 11, C.dark));
+    k.torus(0.24, 0.05, 7, 14, C.steel, { x: 0.48, y: 1.28, z: 0.15 });
+    k.at({ x: 0.48, y: 1.28, z: 0.09, rx: Math.PI / 2 }, () => k.cyl(0.23, 0.23, 0.08, 11, C.dark));
     const fan = fanGroup(134);
-    fan.position.set(0.48, 1.42, 0.27);
+    fan.scale.setScalar(0.72);
+    fan.position.set(0.48, 1.28, 0.2);
     group.add(fan);
 
-    // Силос сбоку от коровника — с лесенкой и трубой к стене; выше с каждым уровнем.
-    const siloTop = 1.6 + level * 0.22;
-    const siloX = -1.55;
-    const siloZ = -0.35;
-    k.cyl(0.28, 0.3, siloTop - 0.05, 10, C.white, { x: siloX, y: 0.05, z: siloZ, vary: 0.03 });
-    k.cyl(0.34, 0.36, 0.16, 10, C.sand, { x: siloX, y: 0.02, z: siloZ });
-    k.cyl(0.295, 0.295, 0.1, 10, C.teal, { x: siloX, y: 0.75, z: siloZ });
-    k.cyl(0.29, 0.29, 0.1, 10, C.teal, { x: siloX, y: siloTop - 0.4, z: siloZ });
-    k.cone(0.32, 0.38, 10, C.steel, { x: siloX, y: siloTop, z: siloZ });
-    for (const x of [siloX - 0.1, siloX + 0.1]) k.beam([x, 0.25, siloZ + 0.32], [x, siloTop - 0.15, siloZ + 0.32], 0.022, C.steel);
-    for (let i = 0; i < 5; i++) k.box(0.22, 0.035, 0.035, C.steel, { x: siloX, y: 0.5 + i * ((siloTop - 0.9) / 4), z: siloZ + 0.32 });
-    pipe(k, [[siloX + 0.13, siloTop - 0.45, siloZ], [siloX + 0.25, siloTop - 0.3, siloZ - 0.15], [-1.22, 1.55, -0.55]], 0.05);
+    // Пристенный силос под куполом — с лесенкой и трубой на переднюю стену; выше с каждым уровнем.
+    const siloTop = 1.15 + level * 0.15;
+    const siloX = -1.35;
+    const siloZ = -0.45;
+    k.cyl(0.26, 0.28, siloTop - 0.05, 10, C.white, { x: siloX, y: 0.05, z: siloZ, vary: 0.03 });
+    k.cyl(0.32, 0.34, 0.16, 10, C.sand, { x: siloX, y: 0.02, z: siloZ });
+    k.cyl(0.275, 0.275, 0.1, 10, C.teal, { x: siloX, y: 0.65, z: siloZ });
+    k.cyl(0.27, 0.27, 0.1, 10, C.teal, { x: siloX, y: siloTop - 0.3, z: siloZ });
+    k.cone(0.3, 0.32, 10, C.steel, { x: siloX, y: siloTop, z: siloZ });
+    for (const x of [siloX - 0.09, siloX + 0.09]) k.beam([x, 0.25, siloZ + 0.3], [x, siloTop - 0.1, siloZ + 0.3], 0.022, C.steel);
+    for (let i = 0; i < 5; i++) k.box(0.2, 0.035, 0.035, C.steel, { x: siloX, y: 0.5 + i * ((siloTop - 0.75) / 4), z: siloZ + 0.3 });
+    pipe(k, [[siloX + 0.1, siloTop - 0.18, siloZ + 0.22], [-1.05, 1.42, 0.1], [-0.95, 1.42, 0.14]], 0.045);
 
     // Фляги с молоком у ворот и рулоны сена на переднем дворе — по числу на уровень.
     const churnSpots = [[0.42, 0.48], [0.66, 0.52], [0.9, 0.48]];
@@ -850,11 +954,11 @@ export const BUILDING_MODELS = {
     }
 
     // Загон с зелёной лужайкой и приоткрытой калиткой; коровы пасутся внутри.
-    fenceRun(k, -0.1, 1.42, 1.42, 1.42);
-    fenceRun(k, -0.1, 0.4, -0.1, 1.42);
-    fenceRun(k, 1.42, 0.4, 1.42, 1.42);
+    fenceRun(k, -0.1, 1.32, 1.32, 1.32);
+    fenceRun(k, -0.1, 0.4, -0.1, 1.32);
+    fenceRun(k, 1.32, 0.4, 1.32, 1.32);
     fenceRun(k, -0.1, 0.4, 0.3, 0.4);
-    fenceRun(k, 1.05, 0.4, 1.42, 0.4);
+    fenceRun(k, 1.05, 0.4, 1.32, 0.4);
     fenceRun(k, 0.3, 0.4, 0.75, 0.68);
     k.box(1.35, 0.06, 0.85, C.leaf, { x: 0.66, y: 0.3, z: 0.92, vary: 0.04 });
     grassTufts(k, 0.66, 0.92, 1.15, 0.65, 0.36, 7);
@@ -862,9 +966,12 @@ export const BUILDING_MODELS = {
     k.box(0.62, 0.06, 0.18, C.yellow, { x: 0.25, y: 0.51, z: 1.25 });
 
     // Вторая корова пасётся у задней ограды; маленький телёнок гуляет перед загоном.
-    if (level > 1) k.at({ x: 0.95, y: 0.36, z: 0.62, ry: 2.4 }, () => drawCow(k, '#9a6a44', '#f3e5cf'));
+    if (level > 1) k.at({ x: 0.8, y: 0.36, z: 0.6, ry: 2.7 }, () => drawCow(k, '#9a6a44', '#f3e5cf'));
     if (level > 2) k.at({ x: -0.36, y: 0.3, z: 1.05, ry: -2.2, s: 0.55 }, () => drawCow(k, '#f3e2c2', '#b07a45'));
+    // Весь коровник с загоном накрыт прозрачным куполом на круглом подиуме.
+    domeStruts(k);
     group.add(k.mesh());
+    domeGlass(group);
 
     // Главная корова всегда на месте: её голова то опускается к траве, то поднимается.
     const grazer = new THREE.Group();
@@ -897,41 +1004,41 @@ export const BUILDING_MODELS = {
     const k = new Kit(141);
     foundation(k);
 
-    // Овчарня: навес с двускатной крышей на белых стойках, задняя стенка-экран и загон спереди.
-    k.box(2.4, 0.06, 1.7, C.sand, { y: 0.3, z: -0.55, vary: 0.03 });
-    for (const x of [-1.15, 1.15]) {
-      for (const z of [-1.3, -0.55, 0.2]) {
-        k.cyl(0.055, 0.065, 1.62, 6, C.white, { x, z, y: 0.3, vary: 0.02 });
-        k.ico(0.08, 1, C.orange, { x, y: 1.94, z });
+    // Овчарня: компактный навес с двускатной крышей на белых стойках под общим куполом, задняя стенка-экран и загон спереди.
+    k.box(2.2, 0.06, 1.5, C.sand, { y: 0.3, z: -0.35, vary: 0.03 });
+    for (const x of [-1.0, 1.0]) {
+      for (const z of [-1.05, -0.35, 0.35]) {
+        k.cyl(0.055, 0.065, 1.25, 6, C.white, { x, z, y: 0.3, vary: 0.02 });
+        k.ico(0.08, 1, C.orange, { x, y: 1.57, z });
         k.ico(0.07, 0, C.steel, { x, y: 0.36, z });
       }
     }
-    for (const z of [0.2, -1.3]) k.box(2.44, 0.09, 0.09, C.cream, { y: 1.84, z });
-    for (const x of [-1.15, 1.15]) k.box(0.09, 0.09, 1.64, C.cream, { x, y: 1.84, z: -0.55 });
-    k.at({ x: 0, y: 2.2, z: -0.02, rx: 0.5 }, () => {
-      k.box(2.62, 0.08, 1.18, C.cream, { vary: 0.02 });
-      k.box(2.62, 0.1, 0.09, C.teal, { y: -0.01, z: 0.55 });
+    for (const z of [0.35, -1.05]) k.box(2.14, 0.09, 0.09, C.cream, { y: 1.5, z });
+    for (const x of [-1.0, 1.0]) k.box(0.09, 0.09, 1.54, C.cream, { x, y: 1.5, z: -0.35 });
+    k.at({ x: 0, y: 1.93, z: 0.11, rx: 0.5 }, () => {
+      k.box(2.2, 0.08, 1.05, C.cream, { vary: 0.02 });
+      k.box(2.2, 0.1, 0.09, C.teal, { y: -0.01, z: 0.5 });
     });
-    k.at({ x: 0, y: 2.2, z: -1.08, rx: -0.5 }, () => {
-      k.box(2.62, 0.08, 1.18, C.cream, { vary: 0.02 });
-      k.box(2.62, 0.1, 0.09, C.teal, { y: -0.01, z: -0.55 });
+    k.at({ x: 0, y: 1.93, z: -0.81, rx: -0.5 }, () => {
+      k.box(2.2, 0.08, 1.05, C.cream, { vary: 0.02 });
+      k.box(2.2, 0.1, 0.09, C.teal, { y: -0.01, z: -0.5 });
     });
-    k.box(2.66, 0.1, 0.14, C.orange, { y: 2.44, z: -0.55 });
+    k.box(2.24, 0.1, 0.14, C.orange, { y: 2.15, z: -0.35 });
     for (const side of [-1, 1]) {
-      k.at({ x: side * 1.26, y: 1.84, z: -0.55 }, () =>
-        k.hull([[-0.035, 0, 0.78], [0.035, 0, 0.78], [-0.035, 0.58, 0], [0.035, 0.58, 0], [-0.035, 0, -0.78], [0.035, 0, -0.78]], C.cream, { vary: 0.02 }));
+      k.at({ x: side * 1.04, y: 1.5, z: -0.35 }, () =>
+        k.hull([[-0.035, 0, 0.72], [0.035, 0, 0.72], [-0.035, 0.55, 0], [0.035, 0.55, 0], [-0.035, 0, -0.72], [0.035, 0, -0.72]], C.cream, { vary: 0.02 }));
     }
 
     // Экран задней стенки и свет под крышей; на третьем уровне ламп три.
-    k.box(2.26, 1.1, 0.05, '#8fd4c9', { y: 0.5, z: -1.27, gloss: 0.55, night: 0.3 });
-    k.box(2.3, 0.07, 0.07, C.cream, { y: 1.05, z: -1.27 });
-    k.box(2.3, 0.07, 0.07, C.cream, { y: 1.55, z: -1.27 });
-    k.cyl(0.02, 0.02, 0.45, 4, C.steel, { x: 0, y: 1.98, z: -0.55 });
-    k.ico(0.1, 1, C.lamp, { x: 0, y: 1.9, z: -0.55, glow: 0.3, night: 2.6 });
+    k.box(2.0, 0.85, 0.05, '#8fd4c9', { y: 0.5, z: -1.02, gloss: 0.55, night: 0.3 });
+    k.box(2.04, 0.07, 0.07, C.cream, { y: 0.95, z: -1.02 });
+    k.box(2.04, 0.07, 0.07, C.cream, { y: 1.3, z: -1.02 });
+    k.cyl(0.02, 0.02, 0.4, 4, C.steel, { x: 0, y: 1.7, z: -0.35 });
+    k.ico(0.1, 1, C.lamp, { x: 0, y: 1.62, z: -0.35, glow: 0.3, night: 2.6 });
     if (level > 2) {
-      for (const x of [-0.95, 0.95]) {
-        k.cyl(0.015, 0.015, 0.3, 4, C.steel, { x, y: 2.05, z: -0.55 });
-        k.ico(0.075, 1, C.lamp, { x, y: 2.0, z: -0.55, glow: 0.25, night: 2.2 });
+      for (const x of [-0.8, 0.8]) {
+        k.cyl(0.015, 0.015, 0.25, 4, C.steel, { x, y: 1.82, z: -0.35 });
+        k.ico(0.075, 1, C.lamp, { x, y: 1.78, z: -0.35, glow: 0.25, night: 2.2 });
       }
     }
 
@@ -943,7 +1050,7 @@ export const BUILDING_MODELS = {
     fenceRun(k, 0.3, -0.1, 1.4, -0.1);
     fenceRun(k, -0.3, -0.1, -0.08, 0.16);
     scatterStraw(k, 0, 1.0, 2.4, 0.7, 0.32, 8);
-    scatterStraw(k, 0, -0.55, 2.0, 1.3, 0.37, 8);
+    scatterStraw(k, 0, -0.35, 1.9, 1.2, 0.37, 8);
     k.box(1.2, 0.06, 0.9, C.leaf, { x: 0.72, y: 0.3, z: 0.95, vary: 0.04 });
     grassTufts(k, 0.72, 0.95, 1.0, 0.7, 0.36, 7);
     k.at({ x: -1.05, y: 0.3, z: 0.92, ry: Math.PI / 2 }, () => {
@@ -953,11 +1060,11 @@ export const BUILDING_MODELS = {
     });
     k.cyl(0.23, 0.18, 0.14, 8, C.steel, { x: -1.18, y: 0.3, z: 1.28 });
     k.cyl(0.2, 0.2, 0.04, 8, C.ice, { x: -1.18, y: 0.42, z: 1.28, gloss: 0.8 });
-    if (level > 1) hayBale(k, 1.05, 0.28, 0.9);
-    lampPost(k, -1.3, 1.3);
+    if (level > 1) hayBale(k, 1.18, -0.15, 0.9);
+    lampPost(k, 1.18, 1.22);
 
     // Мешки с шерстью под навесом — по одному на уровень.
-    const sackSpots = [[1.05, -1.02, 0.36], [0.74, -1.14, 0.36], [1.0, -1.06, 0.78]];
+    const sackSpots = [[-0.85, -0.78, 0.36], [-0.52, -0.85, 0.36], [-0.85, -0.78, 0.74]];
     for (let i = 0; i < level; i++) {
       const [x, z, y] = sackSpots[i];
       k.ico(0.26, 1, '#f1e7d2', { x, y: y + 0.18, z, sy: 0.82, vary: 0.04 });
@@ -966,8 +1073,8 @@ export const BUILDING_MODELS = {
 
     // Овцы: одна пасётся у кормушки и качает головой, остальные стоят по загону.
     const sheepSpots = [
-      [-0.62, -0.72, 0.36, 0.5],
-      [0.62, -0.88, 0.36, -2.7],
+      [-0.55, -0.5, 0.36, 0.4],
+      [0.55, -0.55, 0.36, -3.0],
       [0.85, 0.82, 0.36, 2.3],
       [0.45, 0.05, 0.3, 2.7],
     ];
@@ -975,7 +1082,10 @@ export const BUILDING_MODELS = {
       const [x, z, y, ry] = sheepSpots[i];
       k.at({ x, y, z, ry }, () => drawSheep(k));
     }
+    // Весь загон с навесом накрыт прозрачным куполом на круглом подиуме.
+    domeStruts(k);
     group.add(k.mesh());
+    domeGlass(group);
 
     const grazer = new THREE.Group();
     grazer.position.set(-0.42, 0.3, 0.92);
