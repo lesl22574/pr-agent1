@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { C } from './palette.js';
 import { Kit } from './kit.js';
 import { uniforms } from './materials.js';
+import { damp } from '../core/math.js';
 
 /**
  * Модели малых построек. Каждая функция получает уровень и возвращает
@@ -552,6 +553,115 @@ export const BUILDING_MODELS = {
         if (!powered) return;
         head.rotation.y = Math.sin(time * 0.16) * 1.5;
         if (second) second.rotation.y -= dt * 0.35;
+      },
+    };
+  },
+
+  wind(level) {
+    const group = new THREE.Group();
+    const k = new Kit(61);
+    foundation(k);
+
+    // Ветрогенератор: белая мачта с растяжками, гондола с трёхлопастным ротором и шкафы у основания.
+    const towerH = 1.9 + level * 0.35;
+    const topY = 0.3 + towerH;
+    k.cyl(0.26, 0.33, 0.18, 9, C.dark, { y: 0.3 });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      k.ico(0.035, 0, C.steel, { x: Math.cos(a) * 0.24, y: 0.5, z: Math.sin(a) * 0.24 });
+    }
+    k.cyl(0.09, 0.19, towerH - 0.15, 9, C.white, { y: 0.45, vary: 0.03 });
+    for (const f of [0.35, 0.68]) {
+      const r = 0.19 + (0.09 - 0.19) * f;
+      k.cyl(r + 0.012, r + 0.02, 0.09, 9, C.orange, { y: 0.45 + (towerH - 0.15) * f });
+    }
+    k.cyl(0.13, 0.11, 0.16, 9, C.steel, { y: topY - 0.05 });
+    // Растяжки от мачты к трём якорям на плите.
+    for (const a of [Math.PI / 2, Math.PI / 2 + 2.1, Math.PI / 2 + 4.2]) {
+      const x = Math.sin(a) * 1.15;
+      const z = Math.cos(a) * 1.15;
+      k.bevel(0.24, 0.16, 0.24, 0.03, C.steel, { x, y: 0.3, z, ry: a });
+      k.ico(0.05, 0, C.orange, { x, y: 0.48, z });
+      k.beam([0, topY - 0.55, 0], [x, 0.48, z], 0.02, C.steel, { sides: 4 });
+    }
+
+    // Бирюзовый шкаф управления; со второго уровня рядом аккумуляторный блок с полосками заряда.
+    const cabinet = level === 1 ? [0.62, 0.55, 0.45] : [0.72, 0.68, 0.5];
+    k.at({ x: 0.9, y: 0.3, z: 0.7, ry: -0.4 }, () => {
+      k.bevel(cabinet[0], cabinet[1], cabinet[2], 0.05, C.teal, { vary: 0.03 });
+      k.box(cabinet[0] + 0.04, 0.08, cabinet[2] + 0.04, C.cream, { y: cabinet[1] });
+      k.box(0.34, 0.08, 0.03, C.lamp, { y: cabinet[1] - 0.22, z: cabinet[2] / 2 + 0.01, glow: 0.5, night: 1.6 });
+      k.ico(0.05, 1, C.red, { x: -cabinet[0] / 2 + 0.12, y: cabinet[1] - 0.22, z: cabinet[2] / 2 + 0.03, glow: 0.8, night: 1.2 });
+    });
+    if (level > 1) {
+      k.at({ x: -0.88, y: 0.3, z: 0.52, ry: 0.5 }, () => {
+        k.bevel(0.52, 0.72, 0.42, 0.05, C.white, { vary: 0.03 });
+        k.box(0.56, 0.1, 0.46, C.orange, { y: 0.72 });
+        k.box(0.36, 0.44, 0.04, C.black, { y: 0.2, z: 0.21 });
+        for (let i = 0; i < 3; i++) k.box(0.28, 0.07, 0.03, i ? '#6be08a' : C.yellow, { y: 0.28 + i * 0.13, z: 0.24, glow: 0.8, night: 1 });
+      });
+    }
+    pipe(k, [[0.18, 0.55, 0.12], [0.55, 0.42, 0.4], [0.78, 0.5, 0.6]], 0.04);
+    if (level > 1) pipe(k, [[-0.18, 0.55, 0.12], [-0.55, 0.45, 0.35], [-0.8, 0.55, 0.48]], 0.035);
+    group.add(k.mesh());
+
+    // Гондола медленно разворачивается по ветру; ротор на её носу крутится с порывами.
+    const yaw = new THREE.Group();
+    yaw.position.set(0, topY + 0.08, 0);
+    const nk = new Kit(62);
+    nk.at({ z: -0.35, rx: Math.PI / 2 }, () => nk.cyl(0.17, 0.2, 0.95, 10, C.white, { vary: 0.03 }));
+    nk.at({ z: -0.35, rx: -Math.PI / 2 }, () => nk.cone(0.17, 0.35, 10, C.orange));
+    nk.at({ z: 0.55, rx: Math.PI / 2 }, () => nk.cyl(0.19, 0.19, 0.1, 10, C.teal));
+    nk.ico(0.06, 1, C.red, { x: 0, y: 0.24, z: -0.25, glow: 1.4, night: 1.8 });
+    for (const sx of [-1, 1]) nk.box(0.04, 0.14, 0.4, C.steel, { x: sx * 0.19, y: 0.02, z: -0.1 });
+    if (level > 2) nk.beam([0.14, 0.15, -0.3], [0.3, 0.28, -0.3], 0.02, C.steel);
+    yaw.add(nk.mesh());
+
+    const bladeLen = 0.85 + level * 0.15;
+    const rk = new Kit(63);
+    rk.at({ rx: Math.PI / 2, z: -0.06 }, () => rk.cyl(0.11, 0.13, 0.14, 9, C.dark));
+    rk.at({ rx: Math.PI / 2, z: 0.06 }, () => rk.cone(0.1, 0.24, 9, C.orange));
+    for (let i = 0; i < 3; i++) {
+      rk.at({ rz: (i * Math.PI * 2) / 3 + 0.5 }, () =>
+        rk.at({ ry: 0.32 }, () => {
+          rk.box(0.17, bladeLen, 0.035, C.white, { taper: 0.42, y: 0.16, vary: 0.02 });
+          rk.box(0.1, 0.24, 0.045, C.orange, { taper: 0.45, y: 0.16 + bladeLen - 0.24 });
+        }));
+    }
+    const rotor = new THREE.Group();
+    rotor.position.set(0, 0, 0.68);
+    rotor.add(rk.mesh());
+    yaw.add(rotor);
+
+    // Чашечный анемометр на гондоле — третий уровень, крутится быстрее ротора.
+    let anemo;
+    if (level > 2) {
+      const ak = new Kit(64);
+      for (let i = 0; i < 3; i++) {
+        ak.at({ ry: (i * Math.PI * 2) / 3 }, () => {
+          ak.box(0.24, 0.02, 0.02, C.steel, { x: 0.07 });
+          ak.ico(0.05, 0, C.orange, { x: 0.19, y: 0.01 });
+        });
+      }
+      ak.cyl(0.03, 0.03, 0.07, 6, C.dark, { y: -0.04 });
+      anemo = new THREE.Group();
+      anemo.position.set(0.3, 0.3, -0.3);
+      anemo.add(ak.mesh());
+      yaw.add(anemo);
+    }
+    group.add(yaw);
+
+    let speed = 1.5;
+    return {
+      group,
+      tick({ dt = 0, time = 0 } = {}) {
+        // Ротор плавно набирает и сбрасывает обороты с порывами; в пылевую бурю крутится заметно бодрее.
+        const gust = 0.8 + 0.2 * Math.sin(time * 0.7) + 0.12 * Math.sin(time * 1.9 + 1.3);
+        const target = 3.4 * gust * Math.pow(uniforms.uWind.value, 0.6);
+        speed = damp(speed, target, 1.1, dt);
+        rotor.rotation.z -= speed * dt;
+        yaw.rotation.y = Math.sin(time * 0.11) * 0.38 + Math.sin(time * 0.047 + 2) * 0.14;
+        if (anemo) anemo.rotation.y += (2 + speed * 2.4) * dt;
       },
     };
   },
@@ -1137,15 +1247,6 @@ Object.assign(BUILDING_MODELS, {
     k.box(1.4, 0.12, 1.2, '#5fa84a', { y: 0.9 + level * 0.12 });
     k.cyl(0.14, 0.14, 0.4, 6, C.steel, { x: 0.5, y: 1.1, z: -0.3 });
   }),
-  wind(level) {
-    return plainBuilding((k) => {
-      k.cyl(0.07, 0.1, 2.4 + level * 0.3, 6, C.white, { y: 1.3 + level * 0.15 });
-      for (let i = 0; i < 3; i++) {
-        k.at({ rz: (i * 2 * Math.PI) / 3 + 0.2, y: 2.6 + level * 0.3, z: 0.1 }, () => k.box(0.12, 0.9, 0.04, C.white, { y: 0.45 }));
-      }
-      k.cyl(0.14, 0.14, 0.2, 6, C.orange, { y: 2.6 + level * 0.3, z: 0.1 });
-    })(level);
-  },
   beehive: plainBuilding((k, level) => {
     for (let i = 0; i < level + 1; i++) k.cyl(0.36, 0.4, 0.3, 8, '#f2b632', { y: 0.45 + i * 0.32, top: '#ffd76a' });
     k.cone(0.4, 0.22, 8, C.orange, { y: 0.45 + (level + 1) * 0.32 });

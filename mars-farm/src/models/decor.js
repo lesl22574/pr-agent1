@@ -57,11 +57,38 @@ const DECOR_MODELS = {
     for (const x of [-0.8, 0, 0.8]) k.ico(0.1, 0, '#fff3c4', { x, y: 0.52, z: 0.5, night: 1, glow: 0.9 });
   },
   windmill(k) {
-    k.cyl(0.12, 0.2, 1.4, 6, C.white, { y: 0 });
-    k.cap(0.2, 6, 2, C.orange, { y: 1.4 });
-    for (let i = 0; i < 4; i++) {
-      k.at({ rz: (i * Math.PI) / 2 + 0.3, y: 1.5, z: 0.1 }, () => k.box(0.1, 0.9, 0.03, C.white, { y: 0.45 }));
+    // Классический фермерский ветряк: решётчатая башня с лестницей, редуктор и хвост-руль.
+    // Колесо с лопастями рисуется отдельно в createDecorModel — оно крутится.
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        k.beam([sx * 0.42, 0, sz * 0.42], [sx * 0.13, 1.3, sz * 0.13], 0.035, C.steel, { sides: 5 });
+        k.box(0.16, 0.06, 0.16, C.dark, { x: sx * 0.42, z: sz * 0.42 });
+      }
     }
+    for (const y of [0.3, 0.65, 1.0]) {
+      const s = 0.42 - 0.29 * (y / 1.3);
+      k.box(s * 2, 0.05, 0.05, C.cream, { y, z: s });
+      k.box(s * 2, 0.05, 0.05, C.cream, { y, z: -s });
+      k.box(0.05, 0.05, s * 2, C.cream, { x: s, y });
+      k.box(0.05, 0.05, s * 2, C.cream, { x: -s, y });
+    }
+    // Раскосы буквой X спереди и сзади, по одному диагональному на боках.
+    for (const sz of [-1, 1]) {
+      k.beam([-0.39, 0.12, sz * 0.39], [0.15, 1.22, sz * 0.15], 0.018, C.steel, { sides: 4 });
+      k.beam([0.39, 0.12, sz * 0.39], [-0.15, 1.22, sz * 0.15], 0.018, C.steel, { sides: 4 });
+    }
+    for (const sx of [-1, 1]) k.beam([sx * 0.39, 0.12, 0.39], [sx * 0.15, 1.22, -0.15], 0.018, C.steel, { sides: 4 });
+    // Лестница внутри башни и площадка под редуктором.
+    for (const sx of [-1, 1]) k.beam([sx * 0.09, 0.1, 0.16], [sx * 0.09, 1.28, 0.16], 0.02, C.dark, { sides: 4 });
+    for (let i = 0; i < 6; i++) k.box(0.2, 0.03, 0.03, C.steel, { y: 0.28 + i * 0.17, z: 0.16 });
+    k.box(0.44, 0.06, 0.44, C.cream, { y: 1.3 });
+    k.bevel(0.3, 0.26, 0.36, 0.05, C.teal, { y: 1.36, z: 0.05, vary: 0.02 });
+    k.at({ y: 1.42, z: 0.18, rx: Math.PI / 2 }, () => k.cyl(0.045, 0.045, 0.22, 6, C.dark));
+    // Хвост-руль на балке сзади: ветряк сам разворачивается колесом к ветру.
+    k.beam([0, 1.44, -0.12], [0, 1.44, -0.9], 0.03, C.steel);
+    k.beam([0, 1.3, -0.15], [0, 1.22, -0.95], 0.015, C.steel, { sides: 4 });
+    k.box(0.04, 0.52, 0.5, C.teal, { y: 1.18, z: -1.0 });
+    k.box(0.05, 0.52, 0.09, C.orange, { y: 1.18, z: -1.21 });
   },
   flags(k) {
     for (const x of [-0.6, 0.6]) {
@@ -105,11 +132,34 @@ const DECOR_MODELS = {
   },
 };
 
+/** Колесо фермерского ветряка: двенадцать наклонных лопастей, оранжевое кольцо и ступица. Крутится вокруг z. */
+function createWindmillRotor() {
+  const k = new Kit(78);
+  k.torus(0.62, 0.032, 6, 24, C.orange, { vary: 0.02 });
+  k.torus(0.34, 0.02, 5, 18, C.steel);
+  for (let i = 0; i < 12; i++) {
+    k.at({ rz: (i / 12) * Math.PI * 2 + 0.15 }, () =>
+      k.at({ ry: 0.45 }, () => k.box(0.19, 0.5, 0.018, i % 2 ? '#e8e2d4' : '#cfd4d8', { taper: 1.3, y: 0.14 })));
+  }
+  k.at({ rx: Math.PI / 2, z: -0.04 }, () => k.cyl(0.09, 0.11, 0.12, 8, C.dark));
+  k.ico(0.07, 1, C.orange, { z: 0.08 });
+  const group = new THREE.Group();
+  group.add(k.mesh());
+  return group;
+}
+
 /** Группа с моделью декора по id из config/decor.js. */
 export function createDecorModel(id) {
   const group = new THREE.Group();
   const k = new Kit(id.length + 7);
   DECOR_MODELS[id](k);
   group.add(k.mesh());
+  if (id === 'windmill') {
+    // Колесо ветряка ставится отдельно и запоминается в userData: мир/Decor.js его крутит.
+    const rotor = createWindmillRotor();
+    rotor.position.set(0, 1.42, 0.4);
+    group.add(rotor);
+    group.userData.rotor = rotor;
+  }
   return group;
 }

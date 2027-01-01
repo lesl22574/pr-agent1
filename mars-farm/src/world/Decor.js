@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MAP } from '../config/map.js';
 import { createDecorModel } from '../models/decor.js';
+import { uniforms } from '../models/materials.js';
 
 /** Во сколько раз крупнее становится каждый предмет декора. */
 const DECOR_SCALE = 2;
@@ -40,6 +41,8 @@ export class Decor {
   constructor({ sim }) {
     this.group = new THREE.Group();
     this.count = 0;
+    /** Крутящиеся части декора (колёса ветряков): { rotor, phase, speed }. */
+    this.spinners = [];
     for (const id of sim.state.decor) this.add(id);
   }
 
@@ -51,11 +54,24 @@ export class Decor {
     model.scale.setScalar(DECOR_SCALE);
     model.position.set(spot[0], 0, spot[1]);
     model.rotation.y = (this.count * 2.3) % (Math.PI * 2); // каждый предмет повёрнут по-своему
+    if (model.userData.rotor) {
+      this.spinners.push({ rotor: model.userData.rotor, phase: this.count * 1.7, speed: 0.85 + (this.count % 3) * 0.15 });
+    }
 
     const halo = createHalo();
     halo.position.set(spot[0], 0.03, spot[1]);
 
     this.group.add(model, halo);
     this.count++;
+  }
+
+  /** Колесо ветряка крутится от ветра: быстрее в пылевую бурю и с лёгкими порывами между ними. */
+  tick(dt = 0) {
+    if (!dt || !this.spinners.length) return;
+    const { uWind, uTime } = uniforms;
+    for (const { rotor, phase, speed } of this.spinners) {
+      const w = 2.6 * speed * uWind.value * (0.8 + 0.2 * Math.sin(uTime.value * 0.9 + phase));
+      rotor.rotation.z -= w * dt;
+    }
   }
 }

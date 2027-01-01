@@ -233,6 +233,7 @@ export class World {
       hovered,
       view: this.rig.now,
     });
+    this.decor.tick(dt);
     this.beds.tick(dt, { time: this.time, zoom: this.rig.now.dist, hovered, isQueued: (id) => this.farmer.isQueued(id) });
     this.particles.tick(dt, {
       focus: this.rig.target, sky, dust: this.dust, rain: this.rain, life: this.life,
